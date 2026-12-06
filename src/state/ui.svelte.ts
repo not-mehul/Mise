@@ -4,6 +4,7 @@ import type { UnitMode } from '../domain/ingredient';
 import type { RecipeDraft } from '../domain/recipe';
 import type { MiseLink } from '../platform/incoming';
 import type { Incoming } from '../platform/shared';
+import { navigate } from 'dusk-dawn';
 import { t } from '../i18n/index.svelte';
 
 export type Tab = 'recipes' | 'plan' | 'groceries' | 'settings';
@@ -15,6 +16,13 @@ export type Screen =
   /** `owned`: unsaved photos this editor deletes if it is left without saving. */
   | { kind: 'editor'; draft: RecipeDraft; mode: 'check' | 'edit' | 'write'; owned?: string[] }
   | { kind: 'cook'; id: string; servings: number; units: UnitMode };
+
+/** How deep a screen is: the tabs, then a recipe or Settings, then its editor or cooking mode. */
+function depth(tab: Tab, screen: Screen): number {
+  if (tab === 'settings') return 1;
+  if (tab !== 'recipes') return 0;
+  return { list: 0, recipe: 1, editor: 2, cook: 2 }[screen.kind];
+}
 
 /** A step cooking mode should turn to, from a timer's alarm. */
 export interface CookJump {
@@ -100,9 +108,60 @@ class UiState {
     toast.action.run();
   }
 
+  /** Where Settings goes back to: it is a screen of its own, not a tab (style.md §8.17). */
+  private returnTo: Exclude<Tab, 'settings'> = 'recipes';
+
+  private slides: (() => void)[] | null = null;
+  private sliding = false;
+
+  /**
+   * Changes screens with a slide (style.md §11.2): deeper from the right, back
+   * from the left. The change lands a frame later, when the old screen has
+   * been captured; changes made meanwhile wait with it, in order.
+   */
+  private slide(direction: 'forward' | 'back' | 'none', update: () => void): void {
+    if (this.sliding) return update();
+    if (this.slides) {
+      this.slides.push(update);
+      return;
+    }
+    this.slides = [update];
+    void navigate(direction, () => {
+      const all = this.slides ?? [];
+      this.slides = null;
+      this.sliding = true;
+      try {
+        for (const run of all) run();
+      } finally {
+        this.sliding = false;
+      }
+    });
+  }
+
+  /** Runs once any screen change still waiting for its slide has landed. */
+  private after(run: () => void): void {
+    if (this.slides) this.slides.push(run);
+    else run();
+  }
+
+  private direction(tab: Tab, screen: Screen): 'forward' | 'back' | 'none' {
+    const from = depth(this.tab, this.screen);
+    const to = depth(tab, screen);
+    return to > from ? 'forward' : to < from ? 'back' : 'none';
+  }
+
   go(tab: Tab): void {
-    this.tab = tab;
-    globalThis.scrollTo?.({ top: 0 });
+    // Between the tabs themselves the panel slides along the tabs instead (App.svelte).
+    const between = tab !== 'settings' && this.tab !== 'settings';
+    this.slide(between ? 'none' : this.direction(tab, this.screen), () => {
+      if (tab === 'settings' && this.tab !== 'settings') this.returnTo = this.tab;
+      this.tab = tab;
+      globalThis.scrollTo?.({ top: 0 });
+    });
+  }
+
+  closeSettings(): void {
+    this.go(this.returnTo);
   }
 
   /** A mise:// link: always lands on Recipes, never changes data (style.md §14.1). */
@@ -147,9 +206,11 @@ class UiState {
   }
 
   show(screen: Screen): void {
-    this.screen = screen;
-    if (this.tab !== 'recipes') this.tab = 'recipes';
-    globalThis.scrollTo?.({ top: 0 });
+    this.slide(this.direction('recipes', screen), () => {
+      this.screen = screen;
+      if (this.tab !== 'recipes') this.tab = 'recipes';
+      globalThis.scrollTo?.({ top: 0 });
+    });
   }
 
   openRecipe(id: string): void {
@@ -167,7 +228,7 @@ class UiState {
     this.show(id ? { kind: 'recipe', id } : { kind: 'list' });
     const waiting = this.waiting;
     this.waiting = null;
-    if (waiting) this.importFrom(waiting);
+    if (waiting) this.after(() => this.importFrom(waiting));
   }
 
   pushOverlay(close: () => void): () => void {
@@ -182,6 +243,10 @@ class UiState {
     const close = this.closers.pop();
     if (close) {
       close();
+      return true;
+    }
+    if (this.tab === 'settings') {
+      this.closeSettings();
       return true;
     }
     if (this.tab === 'recipes' && this.screen.kind === 'cook') {

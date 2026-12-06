@@ -110,11 +110,7 @@ fieldset {
   cursor: not-allowed;
 }
 
-/* With large text (200%), buttons and fields wrap their words and stay inside the screen. */
-.btn {
-  max-width: 100%;
-  white-space: normal;
-}
+/* With large text (200%), fields stay inside the screen (buttons wrap in the package). */
 .select,
 .input {
   max-width: 100%;

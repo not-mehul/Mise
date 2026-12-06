@@ -10,7 +10,8 @@
   import type { Recipe } from '../domain/recipe';
   import { formatDuration, stepParts } from '../domain/steps';
   import { locale, t } from '../i18n/index.svelte';
-  import { captureVolumeKeys, keepAwake, tick } from '../platform/device';
+  import { tick } from 'dusk-dawn';
+  import { captureVolumeKeys, keepAwake } from '../platform/device';
   import { voiceCommand } from '../domain/voice';
   import { isSpeaking, speak, stopSpeaking } from '../platform/speech';
   import { listen, voiceAvailable } from '../platform/voice';
@@ -238,7 +239,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<main class="cook" id="cookMode" aria-labelledby="cookTitle">
+<main class="cook dd-screen" id="cookMode" aria-labelledby="cookTitle">
   <header class="cook-bar">
     <button type="button" class="btn-icon" id="btnCookClose" aria-label={t('action.close')} title={t('action.close')} onclick={close}><Icon name="close" size={22} /></button>
     <span class="spacer"></span>

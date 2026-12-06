@@ -2,7 +2,7 @@
   import Icon from './ui/Icon.svelte';
   import { matchesSearch, totalTime, type Recipe } from '../domain/recipe';
   import { locale, t } from '../i18n/index.svelte';
-  import { cookAgain, cookableWith, haveKeys, sortByLog, type LogSort } from '../domain/pantry';
+  import { cookAgain, cookableWith, haveKeys, sortByLog } from '../domain/pantry';
   import { kitchen } from '../state/kitchen.svelte';
   import { library } from '../state/library.svelte';
   import { settings } from '../state/settings.svelte';
@@ -12,13 +12,15 @@
   import RecipeEditor from './RecipeEditor.svelte';
   import RecipePage from './RecipePage.svelte';
   import EmptyState from './ui/EmptyState.svelte';
-  import { LoadingIndicator, Select } from 'dusk-dawn';
+  import { LoadingIndicator, Select, searchKeys } from 'dusk-dawn';
+  import type { RecipeSort } from '../domain/settings';
   import { hatch } from '../lib/delight';
 
-  type Sort = 'recent' | 'name' | 'time' | LogSort;
+  type Sort = RecipeSort;
   let query = $state('');
   let collection = $state<string>('');
-  let sort = $state<Sort>('recent');
+  // The order is remembered between visits (style.md §14).
+  const sort = $derived<Sort>(settings.current.recipeSort);
   const sortOptions = $derived<{ value: Sort; label: string }[]>([
     { value: 'recent', label: t('recipes.sortRecent') },
     { value: 'name', label: t('recipes.sortName') },
@@ -98,26 +100,29 @@
           <path d="M6 17h12" />
         </svg>
       {/snippet}
-      <button type="button" class="btn btn-primary" id="btnNewRecipe" onclick={() => (ui.newOpen = true)}>{t('recipes.new')}</button>
+      <button type="button" class="btn btn-secondary" onclick={() => (ui.newOpen = true)}>{t('recipes.new')}</button>
     </EmptyState>
   {:else}
     <div class="section-head">
       <h2>{t('recipes.label')}</h2>
-      <button type="button" class="btn btn-primary" id="btnNewRecipe" onclick={() => (ui.newOpen = true)}><Icon name="plus" size={16} />{t('recipes.new')}</button>
     </div>
 
     <div class="list-tools">
-      <input
-        class="input"
-        type="search"
-        id="recipeSearch"
-        inputmode="search"
-        enterkeyhint="search"
-        autocomplete="off"
-        placeholder={t('recipes.search')}
-        aria-label={t('recipes.search')}
-        bind:value={query}
-      />
+      <label class="search-field">
+        <Icon name="search" />
+        <input
+          class="input"
+          type="search"
+          id="recipeSearch"
+          inputmode="search"
+          enterkeyhint="search"
+          autocomplete="off"
+          placeholder={t('recipes.search')}
+          aria-label={t('recipes.search')}
+          bind:value={query}
+          use:searchKeys
+        />
+      </label>
       <div class="tool-row">
         {#if library.collections.length}
           <div class="chip-row" role="radiogroup" aria-label={t('recipes.filter')}>
@@ -129,7 +134,7 @@
         {/if}
         <label class="sort">
           <span class="t-field-label">{t('recipes.sort')}</span>
-          <Select id="recipeSort" bind:value={sort} options={sortOptions} />
+          <Select id="recipeSort" value={sort} options={sortOptions} onchange={(recipeSort) => settings.update({ recipeSort })} />
         </label>
       </div>
     </div>
@@ -209,6 +214,11 @@
     {/if}
   {/if}
 </div>
+
+<!-- The list's one add (style.md §8.1): the 56px FAB, outside the panel so the tab slide doesn't carry it. -->
+{#if ui.screen.kind === 'list' && library.status !== 'loading' && library.status !== 'failed'}
+  <button type="button" class="fab" id="btnNewRecipe" aria-label={t('recipes.new')} title={t('recipes.new')} onclick={() => (ui.newOpen = true)}><Icon name="plus" size={22} /></button>
+{/if}
 
 {#if ui.newOpen}
   <NewRecipe onclose={() => (ui.newOpen = false)} />

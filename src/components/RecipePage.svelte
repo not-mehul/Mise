@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Stepper } from 'dusk-dawn';
   import { showIngredient, type UnitMode } from '../domain/ingredient';
   import { groceryKey } from '../domain/groceries';
   import { MACROS, hasNutrition, linkHost, recipeToDraft, totalTime, type Recipe } from '../domain/recipe';
@@ -140,16 +141,12 @@
       <div class="section-head"><h3 id="ingredientsHead">{t('recipe.ingredients')}</h3></div>
       <div class="controls">
         {#if base}
-          <div class="stepper">
-            <span class="t-field-label" id="servingsLabel">{t('recipe.servings')}</span>
-            <div class="stepper-row" role="group" aria-labelledby="servingsLabel">
-              <button type="button" class="btn-icon" aria-label={t('recipe.fewer')} disabled={servings <= 1} onclick={() => (servings = Math.max(1, servings - 1))}>−</button>
-              <output class="t-data tabular" id="servingsValue" aria-live="polite">{servings}</output>
-              <button type="button" class="btn-icon" aria-label={t('recipe.more')} disabled={servings >= 99} onclick={() => (servings = Math.min(99, servings + 1))}>+</button>
-            </div>
+          <div class="control">
+            <span class="t-field-label" aria-hidden="true">{t('recipe.servings')}</span>
+            <Stepper id="servingsStepper" value={servings} min={1} max={99} label={t('recipe.servings')} lessLabel={t('recipe.fewer')} moreLabel={t('recipe.more')} onchange={(v) => (servings = v)} />
           </div>
         {/if}
-        <div class="stepper">
+        <div class="control">
           <span class="t-field-label" id="unitsLabel">{t('recipe.units')}</span>
           <div class="segmented" role="radiogroup" aria-labelledby="unitsLabel">
             {#each UNIT_MODES as m (m.value)}
@@ -423,20 +420,11 @@
     gap: var(--space-5);
     margin-bottom: var(--space-5);
   }
-  .stepper {
+  .control {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: var(--space-2);
-  }
-  .stepper-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .stepper-row output {
-    min-width: 2ch;
-    text-align: center;
-    color: var(--text-heading);
   }
   .group-name {
     margin: var(--space-5) 0 var(--space-3);

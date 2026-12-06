@@ -99,6 +99,10 @@ describe('backups', () => {
     expect(isBackupDue(undefined, now)).toBe(true);
     expect(isBackupDue('2026-11-01T12:00:00Z', now)).toBe(false);
     expect(isBackupDue('2026-10-30T12:00:00Z', now)).toBe(true);
+    // The schedule: daily, monthly, or never.
+    expect(isBackupDue('2026-11-01T12:00:00Z', now, 'daily')).toBe(true);
+    expect(isBackupDue('2026-10-30T12:00:00Z', now, 'monthly')).toBe(false);
+    expect(isBackupDue(undefined, now, 'off')).toBe(false);
     const names = ['01', '02', '03', '04', '05', '06', '07'].map((d) => `mise-backup-2026-10-${d}-0900.zip`);
     expect(backupsToPrune([...names, 'other.zip'])).toEqual([names[1], names[0]]);
   });

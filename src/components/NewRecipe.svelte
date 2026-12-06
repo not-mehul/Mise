@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './ui/Icon.svelte';
   // "Where is the recipe?" A link, photos, pasted text, or by hand (style.md §8.7: one question at a time).
   // Whatever it reads goes to the review screen; nothing is saved until Save recipe.
   import { onDestroy, untrack } from 'svelte';
@@ -10,7 +11,7 @@
   import { library } from '../state/library.svelte';
   import { ui } from '../state/ui.svelte';
   import Sheet from './ui/Sheet.svelte';
-  import { LoadingIndicator } from 'dusk-dawn';
+  import { WavyProgress } from 'dusk-dawn';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -172,31 +173,34 @@
     ui.openRecipe(saved.id);
   }
 
-  const choices: { id: string; step: Step; title: MessageKey; hint: MessageKey }[] = [
-    { id: 'choiceLink', step: 'link', title: 'new.link', hint: 'new.linkHint' },
-    { id: 'choicePhotos', step: 'photos', title: 'new.photos', hint: 'new.photosHint' },
-    { id: 'choicePaste', step: 'paste', title: 'new.paste', hint: 'new.pasteHint' },
+  const choices: { id: string; step: Step; icon: 'link' | 'camera' | 'clipboard'; title: MessageKey; hint: MessageKey }[] = [
+    { id: 'choiceLink', step: 'link', icon: 'link', title: 'new.link', hint: 'new.linkHint' },
+    { id: 'choicePhotos', step: 'photos', icon: 'camera', title: 'new.photos', hint: 'new.photosHint' },
+    { id: 'choicePaste', step: 'paste', icon: 'clipboard', title: 'new.paste', hint: 'new.pasteHint' },
   ];
 </script>
 
 <Sheet title={t('recipes.new')} {onclose}>
   {#if step === 'choose'}
     <p class="t-section-label question">{t('new.question')}</p>
-    <div class="choices">
+    <div class="choice-grid">
       {#each choices as c (c.id)}
-        <button type="button" class="choice" id={c.id} onclick={() => go(c.step)}>
-          <span class="t-card-title">{t(c.title)}</span>
-          <span class="t-hint">{t(c.hint)}</span>
+        <button type="button" class="choice-card" id={c.id} onclick={() => go(c.step)}>
+          <Icon name={c.icon} size={20} />
+          <span class="choice-card-title">{t(c.title)}</span>
+          <span class="choice-card-text">{t(c.hint)}</span>
         </button>
       {/each}
-      <button type="button" class="choice" id="choiceWrite" onclick={write}>
-        <span class="t-card-title">{t('new.write')}</span>
-        <span class="t-hint">{t('new.writeHint')}</span>
+      <button type="button" class="choice-card" id="choiceWrite" onclick={write}>
+        <Icon name="edit" size={20} />
+        <span class="choice-card-title">{t('new.write')}</span>
+        <span class="choice-card-text">{t('new.writeHint')}</span>
       </button>
     </div>
   {:else if step === 'reading'}
     <div class="reading" role="status">
-      <LoadingIndicator label={t('new.reading')} size={56} />
+      <!-- Long work: the wavy bar with words under it, then a toast (style.md §8.21). -->
+      <div class="reading-bar"><WavyProgress label={t('new.reading')} /></div>
       <p class="t-card-title">{t('new.reading')}</p>
       <p class="t-hint">{t('new.readingHint')}</p>
     </div>
@@ -289,24 +293,6 @@
   .question {
     margin-bottom: var(--space-4);
   }
-  .choices {
-    display: grid;
-    gap: var(--space-3);
-  }
-  .choice {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-4);
-    text-align: left;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--panel-bg-faint);
-    color: inherit;
-  }
-  .choice:hover {
-    background: var(--hover-bg);
-  }
   .actions {
     margin-top: var(--space-5);
   }
@@ -328,5 +314,8 @@
     gap: var(--space-2);
     padding: var(--space-6) 0;
     text-align: center;
+  }
+  .reading-bar {
+    align-self: stretch;
   }
 </style>

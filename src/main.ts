@@ -3,10 +3,11 @@
 // ============================================================
 
 import { App as CapacitorApp } from '@capacitor/app';
-import { dismissOverlay } from 'dusk-dawn';
+import { dismissOverlay, setFeel, startFeel, startIconMotion } from 'dusk-dawn';
 import { mount } from 'svelte';
 import App from './App.svelte';
 import { detectLocale, setLocale } from './i18n/index.svelte';
+import { selectTick, successTick, tick } from './platform/device';
 import { listenForLinks } from './platform/incoming';
 import { listenForShortcuts } from './platform/launcher';
 import { listenForAlarms, listenForPrepReminders } from './platform/notify';
@@ -31,6 +32,12 @@ async function start(): Promise<void> {
   const { theme, language } = settings.current;
   applyTheme(theme);
   await setLocale(language === 'system' ? detectLocale() : language).catch(() => undefined);
+
+  // Haptics (style.md §11.4): a tick on choices, a buzz on milestones, both off with the switch.
+  setFeel({ driver: { select: selectTick, tick, success: successTick }, enabled: () => settings.current.haptics });
+  startFeel(document);
+  // Icons move when pressed (style.md §11.5).
+  startIconMotion(document);
 
   mount(App, { target: document.getElementById('app')! });
   await tombstones.init();

@@ -27,6 +27,8 @@ export interface BackupExtras {
 }
 
 export interface BackupData extends BackupExtras {
+  /** When it was made (ISO), when the file says. */
+  exportedAt?: string;
   recipes: Recipe[];
   collections: Collection[];
   photos: Map<string, Photo>;
@@ -82,7 +84,8 @@ function readJson(text: string): Omit<BackupData, 'photos'> {
   const collections = Array.isArray(d.collections)
     ? d.collections.filter((c): c is Collection => !!c && typeof c.id === 'string' && typeof c.name === 'string').map((c) => ({ id: c.id, name: c.name, createdAt: typeof c.createdAt === 'string' ? c.createdAt : new Date().toISOString() }))
     : [];
-  return { recipes: d.recipes.map(normaliseRecipe).filter((r): r is Recipe => r !== null), collections, ...readExtras(d) };
+  const exportedAt = typeof d.exportedAt === 'string' && !Number.isNaN(Date.parse(d.exportedAt)) ? d.exportedAt : undefined;
+  return { exportedAt, recipes: d.recipes.map(normaliseRecipe).filter((r): r is Recipe => r !== null), collections, ...readExtras(d) };
 }
 
 function unzipped(bytes: Uint8Array): Promise<Unzipped> {
@@ -112,11 +115,14 @@ export async function parseBackup(bytes: Uint8Array): Promise<BackupData> {
 
 export const BACKUP_PREFIX = 'mise-backup';
 export const KEEP_BACKUPS = 5;
-const WEEK_MS = 7 * 86_400_000;
+const DAY_MS = 86_400_000;
+const EVERY_MS = { daily: DAY_MS, weekly: 7 * DAY_MS, monthly: 30 * DAY_MS } as const;
 
-export function isBackupDue(lastBackupAt: string | undefined, now = Date.now()): boolean {
-  // An hour of slack so the weekly backup doesn't drift later each week.
-  return !lastBackupAt || now - Date.parse(lastBackupAt) >= WEEK_MS - 3_600_000;
+/** Whether the automatic backup is due: daily, weekly (the default) or monthly; never when off. */
+export function isBackupDue(lastBackupAt: string | undefined, now = Date.now(), every: keyof typeof EVERY_MS | 'off' = 'weekly'): boolean {
+  if (every === 'off') return false;
+  // An hour of slack so the backup doesn't drift later each time.
+  return !lastBackupAt || now - Date.parse(lastBackupAt) >= EVERY_MS[every] - 3_600_000;
 }
 
 /** Backup file names to delete so only the newest `keep` remain. */

@@ -5,6 +5,7 @@
 // text, so what the person typed is what is kept.
 // ============================================================
 
+import { foldText, queryWords } from 'dusk-dawn';
 import { normaliseLog, type CookEntry } from './cook';
 import { newId, parseIngredient, stripListMarker, type IngredientGroup } from './ingredient';
 import { findTimers, linkIngredients, type Step } from './steps';
@@ -264,13 +265,15 @@ export function ingredientCount(r: Recipe): number {
 }
 
 /** True when a search matches the title, an ingredient or a tag ("#pasta" matches tags only). */
+/** Every word, in any order, accents ignored (style.md §8.6): in the title, a tag or an ingredient; a #word is a tag. */
 export function matchesSearch(r: Recipe, query: string): boolean {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = queryWords(query);
+  const title = foldText(r.title);
+  const tags = r.tags.map(foldText);
+  const items = r.groups.flatMap((g) => g.items.map((i) => foldText(i.item)));
   return words.every((w) => {
-    if (w.startsWith('#')) return r.tags.some((t) => t.startsWith(w.slice(1)));
-    if (r.title.toLowerCase().includes(w)) return true;
-    if (r.tags.some((t) => t.includes(w))) return true;
-    return r.groups.some((g) => g.items.some((i) => i.item.toLowerCase().includes(w)));
+    if (w.startsWith('#')) return tags.some((t) => t.startsWith(w.slice(1)));
+    return title.includes(w) || tags.some((t) => t.includes(w)) || items.some((i) => i.includes(w));
   });
 }
 

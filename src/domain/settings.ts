@@ -3,13 +3,23 @@ import { AISLES, DEFAULT_STAPLES, groceryKey, type Aisle } from './groceries';
 import { normaliseGone, normaliseKitchen, type KitchenItem } from './kitchen';
 
 export type ThemeSetting = 'system' | 'light' | 'dark';
+/** How often the automatic backup runs, on the phone (style.md §8.17). */
+export type BackupEvery = 'daily' | 'weekly' | 'monthly' | 'off';
+/** The recipe list's order, kept between visits (style.md §14). */
+export type RecipeSort = 'recent' | 'name' | 'time' | 'rating' | 'cooked' | 'stale';
 export type LanguageSetting = Locale | 'system';
 
 export interface Settings {
   theme: ThemeSetting;
   language: LanguageSetting;
-  /** When the last backup was written (ISO time), for the weekly automatic one. */
+  /** When the last backup was written (ISO time), for the automatic one. */
   lastBackupAt?: string;
+  /** How often the automatic backup runs. */
+  backupEvery: BackupEvery;
+  /** A light tick on choices and a buzz for milestones (style.md §11.4). */
+  haptics: boolean;
+  /** The recipe list's order. */
+  recipeSort: RecipeSort;
   /** Cooking mode speaks each step as you reach it. */
   readAloud: boolean;
   /** Cooking mode turns the volume keys into next and back (Android). */
@@ -34,10 +44,12 @@ export interface Settings {
   prepReminders: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'system', language: 'system', readAloud: false, volumeKeys: true, staples: DEFAULT_STAPLES, aisles: {}, listAwake: false, handsFree: false, kitchen: [], kitchenGone: {}, prepReminders: true };
+export const DEFAULT_SETTINGS: Settings = { theme: 'system', language: 'system', readAloud: false, volumeKeys: true, staples: DEFAULT_STAPLES, aisles: {}, listAwake: false, handsFree: false, kitchen: [], kitchenGone: {}, prepReminders: true, backupEvery: 'weekly', haptics: true, recipeSort: 'recent' };
 
 const THEMES: readonly ThemeSetting[] = ['system', 'light', 'dark'];
 const LANGUAGES: readonly LanguageSetting[] = ['system', 'en', 'es', 'fr', 'de'];
+export const BACKUP_EVERY: readonly BackupEvery[] = ['daily', 'weekly', 'monthly', 'off'];
+const SORTS: readonly RecipeSort[] = ['recent', 'name', 'time', 'rating', 'cooked', 'stale'];
 
 /** Settings read back from storage, with anything unknown replaced by the default. */
 export function normaliseSettings(value: unknown): Settings {
@@ -57,6 +69,9 @@ export function normaliseSettings(value: unknown): Settings {
     kitchen: normaliseKitchen(v.kitchen),
     kitchenGone: normaliseGone(v.kitchenGone),
     prepReminders: typeof v.prepReminders === 'boolean' ? v.prepReminders : DEFAULT_SETTINGS.prepReminders,
+    backupEvery: BACKUP_EVERY.includes(v.backupEvery as BackupEvery) ? (v.backupEvery as BackupEvery) : DEFAULT_SETTINGS.backupEvery,
+    haptics: typeof v.haptics === 'boolean' ? v.haptics : DEFAULT_SETTINGS.haptics,
+    recipeSort: SORTS.includes(v.recipeSort as RecipeSort) ? (v.recipeSort as RecipeSort) : DEFAULT_SETTINGS.recipeSort,
   };
   const folder = v.syncFolder as Partial<{ uri: unknown; name: unknown }> | undefined;
   if (folder && typeof folder.uri === 'string' && /^content:\/\//.test(folder.uri)) settings.syncFolder = { uri: folder.uri, name: typeof folder.name === 'string' ? folder.name : '' };

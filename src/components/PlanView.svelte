@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { searchKeys, showNew } from 'dusk-dawn';
+  import { tick } from 'svelte';
   import Icon from './ui/Icon.svelte';
   // The week planner: what you'll cook on each of the next seven days, and the
   // whole week's ingredients to the grocery list in one go.
@@ -45,7 +47,12 @@
     const day = pickFor;
     pickFor = null;
     query = '';
-    if (day) await plan.add(recipeId, day, library.get(recipeId)?.servings ?? null);
+    if (!day) return;
+    const entry = await plan.add(recipeId, day, library.get(recipeId)?.servings ?? null);
+    // The new meal is scrolled to and glows (style.md §11.2).
+    await tick();
+    const row = document.querySelector<HTMLElement>(`[data-entry="${entry.id}"]`);
+    if (row) showNew(row);
   }
 
   async function remove(e: PlanEntry) {
@@ -80,6 +87,7 @@
         <!-- Lucide "calendar-days" -->
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /><path d="M8 14h.01" /><path d="M12 14h.01" /><path d="M16 14h.01" /><path d="M8 18h.01" /><path d="M12 18h.01" /><path d="M16 18h.01" /></svg>
       {/snippet}
+      <button type="button" class="btn btn-secondary" onclick={() => { ui.go('recipes'); ui.newOpen = true; }}>{t('recipes.new')}</button>
     </EmptyState>
   {:else}
     {#if !hasAny}<p class="t-hint intro">{t('plan.hint')}</p>{/if}
@@ -93,7 +101,7 @@
           {#each section.entries as e (e.id)}
             {@const recipe = library.get(e.recipeId)}
             {#if recipe}
-              <div class="entry">
+              <div class="entry" data-entry={e.id}>
                 <button type="button" class="entry-title" onclick={() => ui.openRecipe(recipe.id)}>{recipe.title}</button>
                 {#if e.listed}<span class="chip chip-tag">{t('plan.listed')}</span>{/if}
                 <button type="button" class="btn btn-muted" onclick={() => cook(e)}>{t('plan.cook')}</button>
@@ -117,7 +125,10 @@
 
 {#if pickFor}
   <Sheet title={t('plan.pickRecipe', { day: label(pickFor) })} onclose={() => (pickFor = null)}>
-    <input class="input" type="search" id="planSearch" autocomplete="off" placeholder={t('recipes.search')} aria-label={t('recipes.search')} bind:value={query} />
+    <label class="search-field">
+      <Icon name="search" />
+      <input class="input" type="search" id="planSearch" autocomplete="off" placeholder={t('recipes.search')} aria-label={t('recipes.search')} bind:value={query} use:searchKeys />
+    </label>
     <ul class="choices">
       {#each choices as r (r.id)}
         <li><button type="button" class="choice" onclick={() => pick(r.id)}>{r.title}</button></li>
