@@ -129,6 +129,7 @@
           <path d="m9 11 1 9" />
         </svg>
       {/snippet}
+      <button type="button" class="btn btn-secondary" onclick={() => document.getElementById('groceryInput')?.focus()}>{t('groceries.addLabel')}</button>
     </EmptyState>
   {:else}
     <p class="t-hint left" id="groceryCount" aria-live="polite">{groceries.left ? t('groceries.left', { count: groceries.left }) : t('groceries.allTicked')}</p>

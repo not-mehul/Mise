@@ -69,11 +69,11 @@
   }
 </script>
 
-<div id="viewSettings" role="tabpanel" aria-labelledby="tabSettings">
-  <div class="panel">
-    <div class="section-head"><h2>{t('settings.appearance')}</h2></div>
-    <div class="setting-row">
-      <span class="t-field-label" id="themeLabel">{t('settings.theme')}</span>
+<div id="viewSettings">
+  <h2 class="t-section-label">{t('settings.appearance')}</h2>
+  <div class="panel settings-group">
+    <div class="settings-row">
+      <span class="settings-row-text"><span class="settings-row-title" id="themeLabel">{t('settings.theme')}</span></span>
       <div class="segmented" role="radiogroup" aria-labelledby="themeLabel">
         {#each THEMES as opt (opt.value)}
           <button
@@ -88,9 +88,8 @@
         {/each}
       </div>
     </div>
-    <p class="t-hint">{t('settings.themeHint')}</p>
-    <label class="setting-row">
-      <span class="t-field-label">{t('settings.language')}</span>
+    <label class="settings-row">
+      <span class="settings-row-text"><span class="settings-row-title">{t('settings.language')}</span></span>
       <Select
         id="languageSelect"
         value={settings.current.language}
@@ -102,9 +101,10 @@
       />
     </label>
   </div>
+  <p class="t-hint group-hint">{t('settings.themeHint')}</p>
 
+  <h2 class="t-section-label">{t('settings.cooking')}</h2>
   <div class="panel">
-    <div class="section-head"><h2>{t('settings.cooking')}</h2></div>
     <div class="switches">
       <Switch id="switchReadAloud" checked={settings.current.readAloud} label={t('settings.readAloud')} hint={t('settings.readAloudHint')} onchange={(on) => settings.update({ readAloud: on })} />
       {#if voiceAvailable}
@@ -120,8 +120,8 @@
     <p class="t-hint">{t('settings.cookingHint')}</p>
   </div>
 
+  <h2 class="t-section-label">{t('settings.groceries')}</h2>
   <div class="panel">
-    <div class="section-head"><h2>{t('settings.groceries')}</h2></div>
     <div class="switches">
       <Switch id="switchListAwake" checked={settings.current.listAwake} label={t('settings.listAwake')} hint={t('settings.listAwakeHint')} onchange={(on) => settings.update({ listAwake: on })} />
     </div>
@@ -140,8 +140,8 @@
     </form>
   </div>
 
+  <h2 class="t-section-label">{t('data.collections')}</h2>
   <div class="panel">
-    <div class="section-head"><h2>{t('data.collections')}</h2></div>
     {#if library.collections.length}
       <ul class="collections">
         {#each library.collections as c (c.id)}
@@ -156,8 +156,8 @@
     {/if}
   </div>
 
+  <h2 class="t-section-label">{t('data.title')}</h2>
   <div class="panel">
-    <div class="section-head"><h2>{t('data.title')}</h2></div>
     <div class="data-actions">
       <button type="button" class="btn btn-secondary" id="btnBackup" disabled={busy} onclick={backup}>{t('data.backup')}</button>
       <button type="button" class="btn btn-muted" id="btnExportMd" disabled={busy} onclick={() => run(() => exportAs('markdown'))}>{t('data.export')}</button>
@@ -175,8 +175,8 @@
   </div>
 
   {#if isNative}
+    <h2 class="t-section-label">{t('sync.title')}</h2>
     <div class="panel" id="syncPanel">
-      <div class="section-head"><h2>{t('sync.title')}</h2></div>
       {#if settings.current.syncFolder}
         <p class="t-body-small">{t('sync.folder', { name: settings.current.syncFolder.name || t('sync.unnamed') })}</p>
         <p class="t-hint">{t('sync.last', { when: settings.current.lastSyncAt ? relativeTime(settings.current.lastSyncAt) : t('data.never') })}</p>
@@ -192,8 +192,8 @@
     </div>
   {/if}
 
+  <h2 class="t-section-label">{t('settings.about')}</h2>
   <div class="panel">
-    <div class="section-head"><h2>{t('settings.about')}</h2></div>
     <p class="t-hint">Mise · {t('settings.version', { version: __APP_VERSION__ })}</p>
     <p class="t-hint" id="eggCount">{t('settings.eggs', { found: eggsFound(), total: EGGS.length })}</p>
     <p class="t-hint"><b>{t('settings.privacyTerm')}</b> {t('settings.privacy')}</p>
@@ -201,15 +201,24 @@
 </div>
 
 <style>
-  .setting-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1rem;
-    flex-wrap: wrap;
+  /* The package's settings groups (style.md §8.17): a label, then a panel. */
+  .t-section-label {
+    display: block;
+    margin: var(--space-5) 0 0;
   }
-  .setting-row :global(.select) {
+  .t-section-label:first-child {
+    margin-top: 0;
+  }
+  .t-section-label + .panel {
+    margin-top: var(--space-3);
+  }
+  .group-hint {
+    margin-top: calc(var(--space-3) - 1.25rem);
+  }
+  .settings-row > .segmented {
+    max-width: 100%;
+  }
+  .settings-row :global(.select) {
     width: auto;
     min-width: min(12rem, 100%);
   }

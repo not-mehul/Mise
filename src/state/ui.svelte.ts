@@ -100,9 +100,17 @@ class UiState {
     toast.action.run();
   }
 
+  /** Where Settings goes back to: it is a screen of its own, not a tab (style.md §8.17). */
+  private returnTo: Exclude<Tab, 'settings'> = 'recipes';
+
   go(tab: Tab): void {
+    if (tab === 'settings' && this.tab !== 'settings') this.returnTo = this.tab;
     this.tab = tab;
     globalThis.scrollTo?.({ top: 0 });
+  }
+
+  closeSettings(): void {
+    this.go(this.returnTo);
   }
 
   /** A mise:// link: always lands on Recipes, never changes data (style.md §14.1). */
@@ -182,6 +190,10 @@ class UiState {
     const close = this.closers.pop();
     if (close) {
       close();
+      return true;
+    }
+    if (this.tab === 'settings') {
+      this.closeSettings();
       return true;
     }
     if (this.tab === 'recipes' && this.screen.kind === 'cook') {

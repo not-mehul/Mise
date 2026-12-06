@@ -80,6 +80,7 @@
         <!-- Lucide "calendar-days" -->
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /><path d="M8 14h.01" /><path d="M12 14h.01" /><path d="M16 14h.01" /><path d="M8 18h.01" /><path d="M12 18h.01" /><path d="M16 18h.01" /></svg>
       {/snippet}
+      <button type="button" class="btn btn-secondary" onclick={() => { ui.go('recipes'); ui.newOpen = true; }}>{t('recipes.new')}</button>
     </EmptyState>
   {:else}
     {#if !hasAny}<p class="t-hint intro">{t('plan.hint')}</p>{/if}
@@ -117,7 +118,10 @@
 
 {#if pickFor}
   <Sheet title={t('plan.pickRecipe', { day: label(pickFor) })} onclose={() => (pickFor = null)}>
-    <input class="input" type="search" id="planSearch" autocomplete="off" placeholder={t('recipes.search')} aria-label={t('recipes.search')} bind:value={query} />
+    <label class="search-field">
+      <Icon name="search" />
+      <input class="input" type="search" id="planSearch" autocomplete="off" placeholder={t('recipes.search')} aria-label={t('recipes.search')} bind:value={query} />
+    </label>
     <ul class="choices">
       {#each choices as r (r.id)}
         <li><button type="button" class="choice" onclick={() => pick(r.id)}>{r.title}</button></li>

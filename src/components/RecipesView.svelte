@@ -98,26 +98,28 @@
           <path d="M6 17h12" />
         </svg>
       {/snippet}
-      <button type="button" class="btn btn-primary" id="btnNewRecipe" onclick={() => (ui.newOpen = true)}>{t('recipes.new')}</button>
+      <button type="button" class="btn btn-secondary" onclick={() => (ui.newOpen = true)}>{t('recipes.new')}</button>
     </EmptyState>
   {:else}
     <div class="section-head">
       <h2>{t('recipes.label')}</h2>
-      <button type="button" class="btn btn-primary" id="btnNewRecipe" onclick={() => (ui.newOpen = true)}><Icon name="plus" size={16} />{t('recipes.new')}</button>
     </div>
 
     <div class="list-tools">
-      <input
-        class="input"
-        type="search"
-        id="recipeSearch"
-        inputmode="search"
-        enterkeyhint="search"
-        autocomplete="off"
-        placeholder={t('recipes.search')}
-        aria-label={t('recipes.search')}
-        bind:value={query}
-      />
+      <label class="search-field">
+        <Icon name="search" />
+        <input
+          class="input"
+          type="search"
+          id="recipeSearch"
+          inputmode="search"
+          enterkeyhint="search"
+          autocomplete="off"
+          placeholder={t('recipes.search')}
+          aria-label={t('recipes.search')}
+          bind:value={query}
+        />
+      </label>
       <div class="tool-row">
         {#if library.collections.length}
           <div class="chip-row" role="radiogroup" aria-label={t('recipes.filter')}>
@@ -207,6 +209,11 @@
         <button type="button" class="btn btn-muted" onclick={() => ((query = ''), (collection = ''))}>{t('recipes.clear')}</button>
       </div>
     {/if}
+  {/if}
+
+  <!-- The list's one add (style.md §8.1): the 56px FAB. -->
+  {#if ui.screen.kind === 'list' && library.status !== 'loading' && library.status !== 'failed'}
+    <button type="button" class="fab" id="btnNewRecipe" aria-label={t('recipes.new')} title={t('recipes.new')} onclick={() => (ui.newOpen = true)}><Icon name="plus" size={22} /></button>
   {/if}
 </div>
 

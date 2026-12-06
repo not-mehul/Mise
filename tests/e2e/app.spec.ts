@@ -12,8 +12,12 @@ test('opens on an empty recipe collection and moves between tabs', async ({ page
   await expect(page.locator('#viewPlan')).toBeVisible();
   await page.locator('#tabGroceries').click();
   await expect(page.locator('#viewGroceries .empty-title')).toHaveText('Nothing to buy');
+  // Settings is a screen of its own: the gear opens it, Back returns to the tab.
   await page.locator('#tabSettings').click();
   await expect(page.locator('#viewSettings')).toBeVisible();
+  await expect(page.locator('#tabRecipes')).toHaveCount(0);
+  await page.locator('#settingsBack').click();
+  await expect(page.locator('#tabGroceries')).toHaveAttribute('aria-selected', 'true');
 });
 
 test('remembers the theme and language across a reload', async ({ page }) => {
@@ -22,6 +26,7 @@ test('remembers the theme and language across a reload', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.locator('#languageSelect').click();
   await page.getByRole('option', { name: 'Français' }).click();
+  await page.locator('#settingsBack').click();
   await expect(page.locator('#tabRecipes')).toHaveText(/Recettes/);
 
   await page.reload();
@@ -29,18 +34,14 @@ test('remembers the theme and language across a reload', async ({ page }) => {
   await expect(page.locator('#tabRecipes')).toHaveText(/Recettes/);
 });
 
-test('the header switch flips between Dusk and Dawn', async ({ page }) => {
-  const html = page.locator('html');
-  const before = await html.getAttribute('data-theme');
-  await page.locator('.theme-toggle').click();
-  await expect(html).not.toHaveAttribute('data-theme', before ?? '');
-});
-
 for (const theme of ['dark', 'light'] as const) {
   test(`has no accessibility violations in ${theme === 'dark' ? 'Dusk' : 'Dawn'}`, async ({ page }) => {
     await page.locator('#tabSettings').click();
     await page.locator(`[data-theme-option="${theme}"]`).click();
-    for (const tab of ['#tabRecipes', '#tabPlan', '#tabGroceries', '#tabSettings']) {
+    const settings = await new AxeBuilder({ page }).analyze();
+    expect(settings.violations, '#viewSettings').toEqual([]);
+    await page.locator('#settingsBack').click();
+    for (const tab of ['#tabRecipes', '#tabPlan', '#tabGroceries']) {
       await page.locator(tab).click();
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations, tab).toEqual([]);

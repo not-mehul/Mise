@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { IconTabs, ThemeToggle, Toast, celebrate, konami, play, secretTaps } from 'dusk-dawn';
+  import { IconTabs, Toast, celebrate, eyebrowDate, konami, play, secretTaps } from 'dusk-dawn';
   import CookMode from './components/CookMode.svelte';
   import GroceriesView from './components/GroceriesView.svelte';
   import IdlePot from './components/IdlePot.svelte';
@@ -12,18 +12,18 @@
   import TimerTray from './components/TimerTray.svelte';
   import { KITCHEN, hatch } from './lib/delight';
   import { detectLocale, locale, setLocale, t, type MessageKey } from './i18n/index.svelte';
-  import { applyTheme, shown, toggledTheme } from './platform/theme.svelte';
+  import { applyTheme } from './platform/theme.svelte';
   import { library } from './state/library.svelte';
   import { settings } from './state/settings.svelte';
   import { ui, type Tab } from './state/ui.svelte';
 
-  const TABS: { id: Tab; dom: string; panel: string; key: MessageKey }[] = [
+  type MainTab = Exclude<Tab, 'settings'>;
+  const TABS: { id: MainTab; dom: string; panel: string; key: MessageKey }[] = [
     { id: 'recipes', dom: 'tabRecipes', panel: 'viewRecipes', key: 'tabs.recipes' },
     { id: 'plan', dom: 'tabPlan', panel: 'viewPlan', key: 'tabs.plan' },
     { id: 'groceries', dom: 'tabGroceries', panel: 'viewGroceries', key: 'tabs.groceries' },
-    { id: 'settings', dom: 'tabSettings', panel: 'viewSettings', key: 'tabs.settings' },
   ];
-  const ICONS: Record<Tab, Snippet> = { recipes: recipesIcon, plan: planIcon, groceries: groceriesIcon, settings: settingsIcon };
+  const ICONS: Record<MainTab, Snippet> = { recipes: recipesIcon, plan: planIcon, groceries: groceriesIcon };
   const tabs = $derived(
     TABS.map((tab) => ({
       id: tab.id,
@@ -47,7 +47,7 @@
     }, 60_000);
     return () => clearInterval(id);
   });
-  const today = $derived(clock.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'short' }));
+  const today = $derived(eyebrowDate(clock, locale()));
 
   $effect(() => applyTheme(settings.current.theme));
 
@@ -75,7 +75,6 @@
 {#snippet recipesIcon()}<Icon name="recipes" size={22} />{/snippet}
 {#snippet planIcon()}<Icon name="plan" size={22} />{/snippet}
 {#snippet groceriesIcon()}<Icon name="groceries" size={22} />{/snippet}
-{#snippet settingsIcon()}<Icon name="settings" size={22} />{/snippet}
 
 <!-- Edge to edge: a strip behind the status bar so text never scrolls under the clock. -->
 <div class="status-scrim" aria-hidden="true"></div>
@@ -92,18 +91,26 @@
   {/key}
 {:else}
   <div class="container">
-    <header class="site-header" class:compact>
-      <div class="site-title">
-        {#if !compact}<p class="eyebrow">{today}</p>{/if}
-        <h1 class="t-page-title" bind:this={title} use:secretTaps={{ count: 7, onunlock: miseEnPlace }}><em>Mise</em></h1>
-      </div>
-      <ThemeToggle dawn={!shown.dark} label={t('settings.dawnSwitch')} ontoggle={() => settings.update({ theme: toggledTheme() })} />
-      {#if !compact}<p class="t-tagline">{t('app.tagline')}</p>{/if}
-    </header>
+    {#if ui.tab === 'settings'}
+      <!-- A secondary screen (style.md §8.8): back, title, no tabs. -->
+      <header class="screen-header">
+        <button type="button" class="btn-icon screen-header-back" id="settingsBack" aria-label={t('action.back')} onclick={() => ui.closeSettings()}><Icon name="back" size={20} /></button>
+        <h1 class="screen-header-title">{t('tabs.settings')}</h1>
+      </header>
+    {:else}
+      <header class="site-header" class:compact>
+        <div class="site-title">
+          {#if !compact}<p class="eyebrow">{today}</p>{/if}
+          <h1 class="t-page-title" bind:this={title} use:secretTaps={{ count: 7, onunlock: miseEnPlace }}><em>Mise</em></h1>
+        </div>
+        <button type="button" class="btn-icon" id="tabSettings" aria-label={t('tabs.settings')} title={t('tabs.settings')} onclick={() => ui.go('settings')}><Icon name="settings" size={20} /></button>
+        {#if !compact}<p class="t-tagline">{t('app.tagline')}</p>{/if}
+      </header>
 
-    <nav class="app-tabs">
-      <IconTabs {tabs} value={ui.tab} label={t('tabs.sections')} onselect={(id) => (id === 'recipes' && ui.tab === 'recipes' ? ui.show({ kind: 'list' }) : ui.go(id))} />
-    </nav>
+      <nav class="app-tabs">
+        <IconTabs {tabs} value={ui.tab} label={t('tabs.sections')} onselect={(id) => (id === 'recipes' && ui.tab === 'recipes' ? ui.show({ kind: 'list' }) : ui.go(id))} />
+      </nav>
+    {/if}
 
     <main>
       <div class="timers-pinned"><TimerTray showRecipe /></div>

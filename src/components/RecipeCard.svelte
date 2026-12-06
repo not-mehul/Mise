@@ -34,7 +34,7 @@
     text-align: left;
     background: var(--panel-bg);
     border: 1px solid var(--border-soft);
-    border-radius: var(--radius);
+    border-radius: var(--corner-lg);
     color: inherit;
     transition: background-color var(--dur-hover);
   }

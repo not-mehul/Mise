@@ -181,7 +181,7 @@ test('exports a backup and imports it again', async ({ page }) => {
   await page.locator('#tabSettings').click();
   await page.locator('#importFile').setInputFiles(file);
   await expect(page.locator('.toast')).toContainText('Imported: 1 new, 0 updated');
-  await page.locator('#tabRecipes').click();
+  await page.locator('#settingsBack').click();
   await expect(page.locator('#recipeList')).toContainText('Flatbread');
 });
 

@@ -52,7 +52,7 @@
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-head">
       <h2 class="sheet-title" id="sheet-title">{title}</h2>
-      <button type="button" class="btn-icon sheet-close" aria-label={t('action.close')} title={t('action.close')} onclick={onclose}><Icon name="close" size={22} /></button>
+      <button type="button" class="btn-icon sheet-close" aria-label={t('action.close')} title={t('action.close')} onclick={onclose}><Icon name="close" size={20} /></button>
     </div>
   </div>
   <div class="sheet-body">
