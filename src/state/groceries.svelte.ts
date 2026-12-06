@@ -113,6 +113,18 @@ class Groceries {
     await this.patch(id, (x) => ({ ...x, aisle }));
   }
 
+  /** Restore's Replace (style.md §8.27): the backup's list is all there is; what only this phone had is deleted. */
+  async replace(items: GroceryItem[]): Promise<void> {
+    const keep = new Set(items.map((x) => x.id));
+    await tombstones.add(this.list.filter((x) => !keep.has(x.id)).map((x) => x.id));
+    await tombstones.drop(items.map((x) => x.id).filter((id) => tombstones.at(id)));
+    await db.transaction('rw', db.groceries, async () => {
+      await db.groceries.clear();
+      if (items.length) await db.groceries.bulkPut(items);
+    });
+    this.list = [...items];
+  }
+
   /** Removes items and returns what puts them back. */
   async remove(ids: string[]): Promise<() => Promise<void>> {
     const gone = this.list.filter((g) => ids.includes(g.id));

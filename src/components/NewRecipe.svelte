@@ -11,7 +11,7 @@
   import { library } from '../state/library.svelte';
   import { ui } from '../state/ui.svelte';
   import Sheet from './ui/Sheet.svelte';
-  import { LoadingIndicator } from 'dusk-dawn';
+  import { WavyProgress } from 'dusk-dawn';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -199,7 +199,8 @@
     </div>
   {:else if step === 'reading'}
     <div class="reading" role="status">
-      <LoadingIndicator label={t('new.reading')} size={56} />
+      <!-- Long work: the wavy bar with words under it, then a toast (style.md §8.21). -->
+      <div class="reading-bar"><WavyProgress label={t('new.reading')} /></div>
       <p class="t-card-title">{t('new.reading')}</p>
       <p class="t-hint">{t('new.readingHint')}</p>
     </div>
@@ -313,5 +314,8 @@
     gap: var(--space-2);
     padding: var(--space-6) 0;
     text-align: center;
+  }
+  .reading-bar {
+    align-self: stretch;
   }
 </style>

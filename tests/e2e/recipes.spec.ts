@@ -180,9 +180,38 @@ test('exports a backup and imports it again', async ({ page }) => {
   await page.reload();
   await page.locator('#tabSettings').click();
   await page.locator('#importFile').setInputFiles(file);
+  // The backup is shown beside this phone first; merging is the default.
+  const preview = page.locator('dialog[open]', { hasText: 'Restore this backup?' });
+  await expect(preview.getByRole('row', { name: /^Recipes/ })).toHaveText(/Recipes\s*0\s*1/);
+  await preview.getByRole('button', { name: 'Merge' }).last().click();
   await expect(page.locator('.toast')).toContainText('Imported: 1 new, 0 updated');
   await page.locator('#settingsBack').click();
   await expect(page.locator('#recipeList')).toContainText('Flatbread');
+});
+
+test('restoring with Replace leaves only what the backup has', async ({ page }) => {
+  await pasteRecipe(page, 'Flatbread\nIngredients\n250 g flour\n150 ml water\nMethod\nKnead for 5 minutes.');
+  await page.locator('#btnSaveRecipe').click();
+  await page.locator('#tabSettings').click();
+  const download = page.waitForEvent('download');
+  await page.locator('#btnBackup').click();
+  const file = await (await download).path();
+  await page.locator('#settingsBack').click();
+  await page.locator('#tabRecipes').click();
+
+  await pasteRecipe(page, 'Soda bread\nIngredients\n500 g flour\nMethod\nBake for 40 minutes.');
+  await page.locator('#btnSaveRecipe').click();
+  await page.locator('#tabSettings').click();
+  await page.locator('#importFile').setInputFiles(file);
+  const preview = page.locator('dialog[open]', { hasText: 'Restore this backup?' });
+  await expect(preview.getByRole('row', { name: /^Recipes/ })).toHaveText(/Recipes\s*2\s*1/);
+  await preview.getByRole('radio', { name: 'Replace' }).click();
+  await expect(preview).toContainText('only this phone has are deleted');
+  await preview.getByRole('button', { name: 'Replace' }).click();
+  await expect(page.locator('.toast')).toContainText('Restored the backup: 1 recipe.');
+  await page.locator('#settingsBack').click();
+  await expect(page.locator('#recipeList')).toContainText('Flatbread');
+  await expect(page.locator('#recipeList')).not.toContainText('Soda bread');
 });
 
 test('types ingredients as amount and name, with macros per serving', async ({ page }) => {

@@ -2,7 +2,8 @@
   import Icon from './ui/Icon.svelte';
   import { cheer } from '../lib/delight';
   // The grocery list: one running list by aisle, ticked off in the shop.
-  import { Switch, play } from 'dusk-dawn';
+  import { Switch, play, showNew } from 'dusk-dawn';
+  import { tick as settle } from 'svelte';
   import { AISLES, byAisle, formatAmounts, isStaple, listToText, type Aisle, type GroceryItem } from '../domain/groceries';
   import { locale, t, type MessageKey } from '../i18n/index.svelte';
   import { keepAwake } from '../platform/device';
@@ -36,7 +37,11 @@
     if (!text.trim()) return;
     // Cleared first, so whatever is typed next isn't wiped when this lands.
     typed = '';
-    await groceries.addTyped(text);
+    const item = await groceries.addTyped(text);
+    // The new line glows where it landed (style.md §11.2), without pulling the field out of view.
+    await settle();
+    const row = item && document.querySelector<HTMLElement>(`.grocery[data-key="${CSS.escape(item.key)}"]`);
+    if (row) showNew(row, { block: 'nearest' });
   }
 
   function from(g: GroceryItem): string {

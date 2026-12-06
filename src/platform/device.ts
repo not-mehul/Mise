@@ -3,7 +3,7 @@
 // the platform can't do it. Adapted from Rosetta's reader.
 
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { isNative } from './output';
 
@@ -82,6 +82,18 @@ type Vibrating = Navigator & { vibrate?: (pattern: number | number[]) => boolean
 export function tick(): void {
   if (isNative) void Haptics.impact({ style: ImpactStyle.Light }).catch(() => undefined);
   else (navigator as Vibrating).vibrate?.(8);
+}
+
+/** A choice made (a tab, a switch, an option): the lightest tick there is. */
+export function selectTick(): void {
+  if (isNative) void Haptics.selectionChanged().catch(() => undefined);
+  else (navigator as Vibrating).vibrate?.(4);
+}
+
+/** Something worth marking done (a recipe cooked, a list cleared). */
+export function successTick(): void {
+  if (isNative) void Haptics.notification({ type: NotificationType.Success }).catch(() => undefined);
+  else (navigator as Vibrating).vibrate?.([10, 60, 18]);
 }
 
 /** A long buzz, for a timer going off. */

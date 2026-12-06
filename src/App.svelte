@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { IconTabs, Toast, celebrate, eyebrowDate, konami, play, secretTaps } from 'dusk-dawn';
+  import { IconTabs, Toast, axisStage, celebrate, eyebrowDate, konami, markStuck, play, secretTaps } from 'dusk-dawn';
   import CookMode from './components/CookMode.svelte';
   import GroceriesView from './components/GroceriesView.svelte';
   import IdlePot from './components/IdlePot.svelte';
@@ -33,6 +33,9 @@
       icon: ICONS[tab.id],
     })),
   );
+  const TAB_INDEX: Record<MainTab, number> = { recipes: 0, plan: 1, groceries: 2 };
+  // The pinned tabs' height, so pinned timers sit under them.
+  let tabsHeight = $state(0);
   const cooking = $derived(ui.tab === 'recipes' && ui.screen.kind === 'cook' ? ui.screen : null);
   const cookRecipe = $derived(cooking ? library.get(cooking.id) : undefined);
   // The full header (date, title, tagline) greets you on the recipe list; everywhere
@@ -90,7 +93,8 @@
     <CookMode recipe={cookRecipe} servings={cooking.servings} units={cooking.units} />
   {/key}
 {:else}
-  <div class="container">
+  <!-- .dd-screen: what slides when going a screen deeper and back (style.md §11.2). -->
+  <div class="container dd-screen" style:--tabs-height="{ui.tab === 'settings' ? 0 : tabsHeight}px">
     {#if ui.tab === 'settings'}
       <!-- A secondary screen (style.md §8.8): back, title, no tabs. -->
       <header class="screen-header">
@@ -107,21 +111,27 @@
         {#if !compact}<p class="t-tagline">{t('app.tagline')}</p>{/if}
       </header>
 
-      <nav class="app-tabs">
+      <!-- Pinned under the status bar as the page scrolls (style.md §8.5). -->
+      <nav class="app-tabs tab-bar-sticky" use:markStuck bind:clientHeight={tabsHeight}>
         <IconTabs {tabs} value={ui.tab} label={t('tabs.sections')} onselect={(id) => (id === 'recipes' && ui.tab === 'recipes' ? ui.show({ kind: 'list' }) : ui.go(id))} />
       </nav>
     {/if}
 
     <main>
       <div class="timers-pinned"><TimerTray showRecipe /></div>
-      {#if ui.tab === 'recipes'}
-        <RecipesView />
-      {:else if ui.tab === 'plan'}
-        <PlanView />
-      {:else if ui.tab === 'groceries'}
-        <GroceriesView />
-      {:else}
+      {#if ui.tab === 'settings'}
         <SettingsView />
+      {:else}
+        <!-- Tabs slide in from the side they are on (style.md §11.2). -->
+        <div use:axisStage={TAB_INDEX[ui.tab]}>
+          {#if ui.tab === 'recipes'}
+            <RecipesView />
+          {:else if ui.tab === 'plan'}
+            <PlanView />
+          {:else}
+            <GroceriesView />
+          {/if}
+        </div>
       {/if}
     </main>
   </div>
@@ -134,7 +144,7 @@
 <style>
   .timers-pinned:not(:empty) {
     position: sticky;
-    top: var(--inset-top);
+    top: calc(var(--inset-top) + var(--tabs-height, 0px));
     z-index: 2;
     margin-bottom: var(--space-5);
   }

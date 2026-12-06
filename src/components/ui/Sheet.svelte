@@ -1,5 +1,8 @@
 <script lang="ts">
   // style.md §8.11: rises from the bottom on phones, a modal from 900px up.
+  // Swipe down on the handle or the header to dismiss (sheetDrag); it slides
+  // back down as it closes (dialogOut).
+  import { dialogOut, sheetDrag } from 'dusk-dawn';
   import type { Snippet } from 'svelte';
   import { t } from '../../i18n/index.svelte';
   import { ui } from '../../state/ui.svelte';
@@ -13,42 +16,37 @@
 
   let { title, onclose, children }: Props = $props();
   let dialog: HTMLDialogElement;
-  let dragFrom: number | null = null;
-  let drag = $state(0);
 
   $effect(() => {
+    const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialog.showModal();
-    return ui.pushOverlay(onclose);
+    const release = ui.pushOverlay(onclose);
+    return () => {
+      release();
+      if (dialog.open) dialog.close();
+      // Back to where it was opened from, unless the person has already moved on while it left.
+      const now = document.activeElement;
+      if (returnTo?.isConnected && (!now || now === document.body || dialog.contains(now))) returnTo.focus();
+    };
   });
-
-  // Swipe down on the handle or the header to dismiss.
-  function start(e: PointerEvent) {
-    if (e.button !== 0 || (e.target as Element).closest('button')) return;
-    dragFrom = e.clientY;
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
-  }
-  function move(e: PointerEvent) {
-    if (dragFrom !== null) drag = Math.max(0, e.clientY - dragFrom);
-  }
-  function end() {
-    if (dragFrom === null) return;
-    dragFrom = null;
-    if (drag > 80) onclose();
-    drag = 0;
-  }
 </script>
 
 <dialog
   bind:this={dialog}
   class="sheet"
   aria-labelledby="sheet-title"
-  style:transform={drag ? `translateY(${drag}px)` : undefined}
-  onclose={onclose}
+  use:sheetDrag={{ onclose }}
+  out:dialogOut|global
+  oncancel={(e) => {
+    // Escape plays the exit too.
+    e.preventDefault();
+    onclose();
+  }}
   onclick={(e) => {
     if (e.target === dialog) onclose();
   }}
 >
-  <div class="sheet-grip" onpointerdown={start} onpointermove={move} onpointerup={end} onpointercancel={end} role="presentation">
+  <div class="sheet-grip">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-head">
       <h2 class="sheet-title" id="sheet-title">{title}</h2>
@@ -59,9 +57,3 @@
     {@render children()}
   </div>
 </dialog>
-
-<style>
-  .sheet-grip {
-    touch-action: none;
-  }
-</style>

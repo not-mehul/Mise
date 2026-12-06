@@ -1,8 +1,9 @@
 <script lang="ts">
   import { EGGS, eggsFound } from '../lib/delight';
-  import { Select, Switch } from 'dusk-dawn';
-  import type { LanguageSetting, ThemeSetting } from '../domain/settings';
-  import { LOCALES, LOCALE_NAMES, relativeTime, t, type MessageKey } from '../i18n/index.svelte';
+  import { RestorePreview, Select, Switch, WavyProgress, fitSegments, reveal, type RestoreRow } from 'dusk-dawn';
+  import type { BackupData } from '../lib/backup';
+  import { BACKUP_EVERY, type BackupEvery, type LanguageSetting, type ThemeSetting } from '../domain/settings';
+  import { LOCALES, LOCALE_NAMES, locale, relativeTime, t, type MessageKey } from '../i18n/index.svelte';
   import { volumeKeysAvailable } from '../platform/device';
   import { isNative } from '../platform/output';
   import { voiceAvailable } from '../platform/voice';
@@ -10,8 +11,10 @@
   import { library } from '../state/library.svelte';
   import { settings } from '../state/settings.svelte';
   import { sync, type SyncResult } from '../state/sync.svelte';
-  import { backupNow, exportAs, importFile } from '../state/transfer.svelte';
+  import { plan } from '../state/plan.svelte';
+  import { backupNow, exportAs, importBytes, mergeBackup, readBackup, replaceWithBackup } from '../state/transfer.svelte';
   import { ui } from '../state/ui.svelte';
+  import Sheet from './ui/Sheet.svelte';
 
   const THEMES: { value: ThemeSetting; key: MessageKey }[] = [
     { value: 'system', key: 'settings.themeSystem' },
@@ -19,6 +22,8 @@
     { value: 'light', key: 'settings.themeDawn' },
   ];
   let busy = $state(false);
+  /** What the long work is doing, in words under the wavy bar (style.md §8.21). */
+  let working = $state('');
   let staple = $state('');
 
   function addStaple(e: SubmitEvent) {
@@ -28,8 +33,9 @@
     staple = '';
   }
 
-  async function run(task: () => Promise<{ message: string; ok: boolean }>) {
+  async function run(task: () => Promise<{ message: string; ok: boolean }>, words = t('data.working')) {
     busy = true;
+    working = words;
     try {
       const { message, ok } = await task();
       ui.notify(message, ok ? 'success' : 'error');
@@ -39,7 +45,7 @@
   }
 
   async function backup() {
-    if (!isNative) return run(() => exportAs('backup'));
+    if (!isNative) return run(() => exportAs('backup'), t('data.backingUp'));
     await run(async () => {
       if (!library.recipes.length) return { message: t('data.nothing'), ok: false };
       try {
@@ -48,14 +54,61 @@
         console.error('Backup failed:', err);
         return { message: t('data.exportFailed'), ok: false };
       }
-    });
+    }, t('data.backingUp'));
   }
 
-  function onImport(input: HTMLInputElement) {
+  /** A backup read and shown beside what is here before anything changes (style.md §8.27). */
+  let restoring = $state.raw<{ data: BackupData; rows: RestoreRow[]; made?: string } | null>(null);
+
+  async function onImport(input: HTMLInputElement) {
     const file = input.files?.[0];
     input.value = '';
-    if (file) void run(() => importFile(file));
+    if (!file) return;
+    busy = true;
+    working = t('data.reading');
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const data = await readBackup(bytes, file.name);
+      if (!data) {
+        const r = await importBytes(bytes, file.name);
+        if (r) ui.notify(r.message, r.ok ? 'success' : 'error');
+        return;
+      }
+      restoring = {
+        data,
+        made: data.exportedAt ? t('restore.made', { date: new Date(data.exportedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }) }) : undefined,
+        rows: [
+          { label: t('restore.recipes'), here: library.recipes.length, backup: data.recipes.length },
+          { label: t('restore.collections'), here: library.collections.length, backup: data.collections.length },
+          { label: t('restore.groceries'), here: groceries.list.length, backup: data.groceries?.length ?? 0 },
+          { label: t('restore.plan'), here: plan.list.length, backup: data.plan?.length ?? 0 },
+        ],
+      };
+    } finally {
+      busy = false;
+    }
   }
+
+  function confirmRestore(mode: 'merge' | 'replace') {
+    const data = restoring?.data;
+    restoring = null;
+    if (!data) return;
+    void run(async () => {
+      try {
+        if (mode === 'replace') {
+          await replaceWithBackup(data);
+          return { message: t('data.replaced', { count: data.recipes.length }), ok: true };
+        }
+        const s = await mergeBackup(data);
+        return { message: t('data.imported', { added: s.added, updated: s.updated }), ok: true };
+      } catch (err) {
+        console.error('Restore failed:', err);
+        return { message: t('data.importFailed'), ok: false };
+      }
+    }, t('data.restoring'));
+  }
+
+  const EVERY: Record<BackupEvery, MessageKey> = { daily: 'data.everyDaily', weekly: 'data.everyWeekly', monthly: 'data.everyMonthly', off: 'data.everyOff' };
 
   async function syncing(task: () => Promise<SyncResult>) {
     const result = await task().catch(() => 'failed' as const);
@@ -81,7 +134,7 @@
             role="radio"
             aria-checked={settings.current.theme === opt.value}
             data-theme-option={opt.value}
-            onclick={() => settings.update({ theme: opt.value })}
+            onclick={(e) => void reveal(e.currentTarget, () => settings.update({ theme: opt.value }))}
           >
             {t(opt.key)}
           </button>
@@ -102,6 +155,11 @@
     </label>
   </div>
   <p class="t-hint group-hint">{t('settings.themeHint')}</p>
+  <div class="panel">
+    <div class="switches">
+      <Switch id="switchHaptics" checked={settings.current.haptics} label={t('settings.haptics')} hint={t('settings.hapticsHint')} onchange={(on) => settings.update({ haptics: on })} />
+    </div>
+  </div>
 
   <h2 class="t-section-label">{t('settings.cooking')}</h2>
   <div class="panel">
@@ -163,7 +221,16 @@
       <button type="button" class="btn btn-muted" id="btnExportMd" disabled={busy} onclick={() => run(() => exportAs('markdown'))}>{t('data.export')}</button>
     </div>
     <p class="t-hint">{t('data.backupHint')}</p>
+    {#if busy}<WavyProgress label={working} />{/if}
     {#if isNative}
+      <div class="field">
+        <span class="t-field-label" id="backupEveryLabel">{t('data.every')}</span>
+        <div class="segmented full" role="radiogroup" aria-labelledby="backupEveryLabel" use:fitSegments>
+          {#each BACKUP_EVERY as every (every)}
+            <button type="button" role="radio" aria-checked={settings.current.backupEvery === every} onclick={() => settings.update({ backupEvery: every })}>{t(EVERY[every])}</button>
+          {/each}
+        </div>
+      </div>
       <p class="t-hint">{t('data.auto')}</p>
       <p class="t-hint">{t('data.lastBackup', { when: settings.current.lastBackupAt ? relativeTime(settings.current.lastBackupAt) : t('data.never') })}</p>
     {/if}
@@ -188,6 +255,7 @@
       {:else}
         <button type="button" class="btn btn-secondary" id="btnSyncChoose" disabled={sync.busy} onclick={() => syncing(() => sync.choose())}>{t('sync.choose')}</button>
       {/if}
+      {#if sync.busy}<WavyProgress label={t('sync.syncing')} />{/if}
       <p class="t-hint">{t('sync.hint')}</p>
     </div>
   {/if}
@@ -199,6 +267,29 @@
     <p class="t-hint"><b>{t('settings.privacyTerm')}</b> {t('settings.privacy')}</p>
   </div>
 </div>
+
+{#if restoring}
+  <Sheet title={t('restore.title')} onclose={() => (restoring = null)}>
+    <RestorePreview
+      made={restoring.made}
+      rows={restoring.rows}
+      {busy}
+      labels={{
+        what: t('restore.what'),
+        here: t('restore.here'),
+        backup: t('restore.backup'),
+        mode: t('restore.mode'),
+        merge: t('restore.merge'),
+        replace: t('restore.replace'),
+        mergeHint: t('restore.mergeHint'),
+        replaceHint: t('restore.replaceHint'),
+        cancel: t('action.cancel'),
+      }}
+      onconfirm={confirmRestore}
+      oncancel={() => (restoring = null)}
+    />
+  </Sheet>
+{/if}
 
 <style>
   /* The package's settings groups (style.md §8.17): a label, then a panel. */

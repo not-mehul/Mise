@@ -34,6 +34,34 @@
     flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
   } as const;
   export type IconName = keyof typeof PATHS;
+
+  /** Each icon's Lucide name, which picks its motion when pressed (style.md §11.5). */
+  const LUCIDE: Record<IconName, string> = {
+    back: 'chevron-left',
+    next: 'chevron-right',
+    recipes: 'book-open',
+    plan: 'calendar',
+    groceries: 'shopping-basket',
+    settings: 'settings',
+    cook: 'chef-hat',
+    calendarPlus: 'calendar-plus',
+    basketPlus: 'shopping-basket',
+    edit: 'pencil',
+    share: 'share-2',
+    file: 'file-up',
+    trash: 'trash-2',
+    more: 'ellipsis-vertical',
+    star: 'star',
+    steps: 'list-ordered',
+    plus: 'plus',
+    search: 'search',
+    link: 'link',
+    camera: 'camera',
+    clipboard: 'clipboard',
+    minus: 'minus',
+    close: 'x',
+    flame: 'flame',
+  };
 </script>
 
 <script lang="ts">
@@ -42,6 +70,7 @@
 
 <svg
   class="icon"
+  data-icon={LUCIDE[name]}
   width={size}
   height={size}
   viewBox="0 0 24 24"

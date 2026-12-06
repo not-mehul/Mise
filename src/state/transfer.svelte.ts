@@ -87,6 +87,51 @@ export async function mergeBackup(data: BackupData): Promise<MergeSummary> {
   return summary;
 }
 
+/**
+ * Restore's Replace (style.md §8.27): only the backup's copy is left. Recipes,
+ * grocery items and plans only this phone has are deleted (and stay deleted
+ * through sync); where both have a recipe, the backup's wins. The look of the
+ * app is kept; staples, aisles and the kitchen are the backup's.
+ */
+export async function replaceWithBackup(data: BackupData, now = new Date()): Promise<MergeSummary> {
+  const at = now.toISOString();
+  const theirs = new Set(data.recipes.map((r) => r.id));
+  const mine = new Map(library.recipes.map((r) => [r.id, r]));
+  // A copy here as new as the backup's is stamped now, so the backup's is the one kept.
+  const recipes = data.recipes.map((r) => {
+    const here = mine.get(r.id);
+    return here && here.updatedAt >= r.updatedAt ? { ...r, updatedAt: at } : r;
+  });
+  await tombstones.drop(data.recipes.map((r) => r.id).filter((id) => tombstones.at(id)));
+  const gone = library.recipes.filter((r) => !theirs.has(r.id)).map((r) => ({ id: r.id, at }));
+  const summary = await library.merge(recipes, data.collections, data.photos, gone);
+  await groceries.replace(data.groceries ?? []);
+  await groceries.merge([], [], data.history ?? []);
+  await plan.replace(data.plan ?? []);
+  const backup = data.settings ? normaliseSettings({ ...DEFAULT_SETTINGS, ...data.settings }) : null;
+  if (backup) settings.update({ staples: backup.staples, aisles: backup.aisles, kitchen: backup.kitchen, kitchenGone: backup.kitchenGone });
+  return summary;
+}
+
+/**
+ * A Mise backup in the file, to show beside what is here before anything
+ * changes (style.md §8.27); null for anything else (one shared recipe, other
+ * apps' files), which importBytes takes as before.
+ */
+export async function readBackup(bytes: Uint8Array, name = ''): Promise<BackupData | null> {
+  try {
+    const { readRecipeFile } = await import('../import/files');
+    const file = await readRecipeFile(bytes, name);
+    if (file.kind !== 'mise') return null;
+    const { data } = file;
+    if (!data.recipes.length && !data.groceries?.length && !data.plan?.length) return null;
+    if (data.recipes.length === 1 && !data.groceries && !library.get(data.recipes[0]!.id)) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 export type ExportFormat = 'markdown' | 'backup';
 
 /** Returns a toast message. */
@@ -195,7 +240,7 @@ let running = false;
 /** Called on launch and when the app returns to the foreground: a backup a week, on the phone. */
 export async function autoBackupIfDue(): Promise<void> {
   if (!isNative || running || library.status !== 'ready' || !library.recipes.length) return;
-  if (!isBackupDue(settings.current.lastBackupAt)) return;
+  if (!isBackupDue(settings.current.lastBackupAt, Date.now(), settings.current.backupEvery)) return;
   running = true;
   try {
     await backupNow();

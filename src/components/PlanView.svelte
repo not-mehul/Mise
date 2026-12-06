@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { searchKeys, showNew } from 'dusk-dawn';
+  import { tick } from 'svelte';
   import Icon from './ui/Icon.svelte';
   // The week planner: what you'll cook on each of the next seven days, and the
   // whole week's ingredients to the grocery list in one go.
@@ -45,7 +47,12 @@
     const day = pickFor;
     pickFor = null;
     query = '';
-    if (day) await plan.add(recipeId, day, library.get(recipeId)?.servings ?? null);
+    if (!day) return;
+    const entry = await plan.add(recipeId, day, library.get(recipeId)?.servings ?? null);
+    // The new meal is scrolled to and glows (style.md §11.2).
+    await tick();
+    const row = document.querySelector<HTMLElement>(`[data-entry="${entry.id}"]`);
+    if (row) showNew(row);
   }
 
   async function remove(e: PlanEntry) {
@@ -94,7 +101,7 @@
           {#each section.entries as e (e.id)}
             {@const recipe = library.get(e.recipeId)}
             {#if recipe}
-              <div class="entry">
+              <div class="entry" data-entry={e.id}>
                 <button type="button" class="entry-title" onclick={() => ui.openRecipe(recipe.id)}>{recipe.title}</button>
                 {#if e.listed}<span class="chip chip-tag">{t('plan.listed')}</span>{/if}
                 <button type="button" class="btn btn-muted" onclick={() => cook(e)}>{t('plan.cook')}</button>
@@ -120,7 +127,7 @@
   <Sheet title={t('plan.pickRecipe', { day: label(pickFor) })} onclose={() => (pickFor = null)}>
     <label class="search-field">
       <Icon name="search" />
-      <input class="input" type="search" id="planSearch" autocomplete="off" placeholder={t('recipes.search')} aria-label={t('recipes.search')} bind:value={query} />
+      <input class="input" type="search" id="planSearch" autocomplete="off" placeholder={t('recipes.search')} aria-label={t('recipes.search')} bind:value={query} use:searchKeys />
     </label>
     <ul class="choices">
       {#each choices as r (r.id)}
