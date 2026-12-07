@@ -47,8 +47,10 @@
   async function remove() {
     const title = recipe.title;
     const { undo, forget } = await library.remove(recipe.id);
+    // Its planned meals go with it now (not when the toast goes, which may never happen), and come back with Undo.
+    const replan = await plan.remove(plan.list.filter((e) => e.recipeId === recipe.id).map((e) => e.id));
     ui.show({ kind: 'list' });
-    ui.notify(t('recipe.deleted', { title }), 'info', { label: t('action.undo'), run: () => void undo(), dismissed: () => void forget().then(() => plan.forgetRecipe(recipe.id)) });
+    ui.notify(t('recipe.deleted', { title }), 'info', { label: t('action.undo'), run: () => void undo().then(replan), dismissed: () => void forget() });
   }
 
   function cook() {

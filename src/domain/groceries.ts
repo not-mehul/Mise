@@ -33,6 +33,8 @@ export interface GroceryItem {
   recipeIds: string[];
   ticked: boolean;
   addedAt: string;
+  /** When it last changed (ISO time): of two phones' copies, the newer wins. */
+  updatedAt?: string;
   /** A note for the shop: "the big tin", "ripe ones". */
   note?: string;
 }
@@ -263,6 +265,7 @@ export function addToList(
       const ids = g.ticked ? [] : g.recipeIds;
       next[i] = {
         ...g,
+        updatedAt: now.toISOString(),
         ticked: false,
         amounts: hasAmount ? mergeAmount(amounts, amount) : amounts,
         recipeIds: add.recipeId && !ids.includes(add.recipeId) ? [...ids, add.recipeId] : ids,
@@ -278,6 +281,7 @@ export function addToList(
       recipeIds: add.recipeId ? [add.recipeId] : [],
       ticked: false,
       addedAt: now.toISOString(),
+      updatedAt: now.toISOString(),
     });
   }
   return next;
@@ -327,6 +331,7 @@ export function normaliseItem(value: unknown): GroceryItem | null {
     recipeIds: Array.isArray(v.recipeIds) ? v.recipeIds.filter((r): r is string => typeof r === 'string') : [],
     ticked: v.ticked === true,
     addedAt: typeof v.addedAt === 'string' ? v.addedAt : new Date().toISOString(),
+    updatedAt: typeof v.updatedAt === 'string' ? v.updatedAt : typeof v.addedAt === 'string' ? v.addedAt : '',
     ...(typeof v.note === 'string' && v.note.trim() ? { note: v.note.trim().slice(0, 200) } : {}),
   };
 }

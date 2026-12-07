@@ -139,9 +139,12 @@ class Library {
       await db.collections.delete(id);
       for (const r of this.recipes.filter((r) => members.includes(r.id))) await db.recipes.put($state.snapshot(without(r)) as Recipe);
     });
+    // Recorded, so a synced copy or a backup doesn't bring it back.
+    await tombstones.add([id], now);
     this.collections = this.collections.filter((c) => c.id !== id);
     this.recipes = this.recipes.map((r) => (members.includes(r.id) ? without(r) : r));
     return async () => {
+      await tombstones.drop([id]);
       const back = (r: Recipe): Recipe => (r.collectionIds.includes(id) ? r : { ...r, collectionIds: [...r.collectionIds, id], updatedAt: new Date().toISOString() });
       await db.transaction('rw', db.collections, db.recipes, async () => {
         await db.collections.put(collection);
@@ -201,12 +204,31 @@ class Library {
    */
   async merge(recipes: Recipe[], collections: Collection[], photos: Map<string, Photo>, deleted: Tombstone[] = []): Promise<MergeSummary> {
     const summary: MergeSummary = { added: 0, updated: 0, unchanged: 0, removed: 0 };
+    // Collections: one deleted on either side stays deleted, and one with the same name as
+    // ours (each phone made its own "Dinner") becomes ours.
+    const goneIds = new Set([...deleted.map((d) => d.id), ...collections.filter((c) => tombstones.at(c.id)).map((c) => c.id)]);
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a working copy for the merge
+    const sameAs = new Map<string, string>();
+    const added: Collection[] = [];
+    for (const c of collections) {
+      if (goneIds.has(c.id) || this.collections.some((x) => x.id === c.id)) continue;
+      const twin = [...this.collections, ...added].find((x) => x.name.toLowerCase() === c.name.toLowerCase());
+      if (twin) sameAs.set(c.id, twin.id);
+      else added.push(c);
+    }
+    const kept = this.collections.filter((c) => !goneIds.has(c.id));
+    const fix = (r: Recipe): Recipe => {
+      const ids = [...new Set(r.collectionIds.map((id) => sameAs.get(id) ?? id))].filter((id) => !goneIds.has(id));
+      return ids.length === r.collectionIds.length && ids.every((id, i) => id === r.collectionIds[i]) ? r : { ...r, collectionIds: ids };
+    };
+    recipes = recipes.map(fix);
     // A working copy for the merge, not reactive state.
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const next = new Map(this.recipes.map((r) => [r.id, r]));
     const dropped: string[] = [];
     await db.transaction('rw', db.recipes, db.collections, db.photos, async () => {
-      for (const c of collections) if (!this.collections.some((x) => x.id === c.id)) await db.collections.put(c);
+      for (const c of added) await db.collections.put(c);
+      for (const c of this.collections) if (goneIds.has(c.id)) await db.collections.delete(c.id);
       for (const r of recipes) {
         const gone = tombstones.at(r.id);
         if (gone && gone >= r.updatedAt) continue;
@@ -236,8 +258,7 @@ class Library {
     await tombstones.merge(deleted);
     this.recipes = [...next.values()].sort(byNewest);
     for (const id of dropped) if (!this.recipes.some((r) => r.photoIds.includes(id))) await this.dropPhoto(id);
-    const known = new Set(this.collections.map((c) => c.id));
-    this.collections = [...this.collections, ...collections.filter((c) => !known.has(c.id))].sort((a, b) => a.name.localeCompare(b.name));
+    this.collections = [...kept, ...added].sort((a, b) => a.name.localeCompare(b.name));
     return summary;
   }
 }

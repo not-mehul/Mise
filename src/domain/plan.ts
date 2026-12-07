@@ -12,6 +12,8 @@ export interface PlanEntry {
   servings: number | null;
   /** Its ingredients went to the grocery list. */
   listed: boolean;
+  /** When it last changed (ISO time): of two phones' copies, the newer wins. */
+  updatedAt?: string;
 }
 
 /** A local date as YYYY-MM-DD. */
@@ -41,6 +43,7 @@ export function normaliseEntry(value: unknown): PlanEntry | null {
     recipeId: v.recipeId,
     servings: typeof v.servings === 'number' && v.servings > 0 && v.servings < 100 ? Math.round(v.servings) : null,
     listed: v.listed === true,
+    updatedAt: typeof v.updatedAt === 'string' ? v.updatedAt : '',
   };
 }
 

@@ -12,6 +12,8 @@ import { photosToText } from '../../src/import/photo';
 import { library } from '../../src/state/library.svelte';
 import { settings } from '../../src/state/settings.svelte';
 import { tombstones } from '../../src/state/tombstones';
+import { groceries } from '../../src/state/groceries.svelte';
+import { plan } from '../../src/state/plan.svelte';
 import { convertTemperatures } from '../../src/domain/units';
 import { pictureUrl } from '../../src/state/importer';
 import { recipeToMarkdown } from '../../src/lib/markdown';
@@ -287,5 +289,67 @@ describe('M5 · cancel timer', () => {
     expect(voiceCommand('Timer abbrechen')).toBe('cancel');
     expect(voiceCommand('stop')).toBe('stop');
     expect(voiceCommand('start timer')).toBe('timer');
+  });
+});
+
+describe('M6, L11 · two phones converge', () => {
+  beforeEach(async () => {
+    await db.delete();
+    await db.open();
+    await tombstones.init();
+    await Promise.all([library.init(), groceries.init(), plan.init()]);
+  });
+
+  it('takes a grocery tick made later on the other phone', async () => {
+    await groceries.addTyped('milk');
+    const mine = groceries.list[0]!;
+    const theirs = { ...mine, ticked: true, updatedAt: new Date(Date.now() + 60_000).toISOString() };
+    await groceries.merge([theirs]);
+    expect(groceries.list[0]!.ticked).toBe(true);
+    // An older copy doesn't undo a newer change here.
+    await groceries.merge([{ ...mine, ticked: false, updatedAt: '2000-01-01T00:00:00.000Z' }]);
+    expect(groceries.list[0]!.ticked).toBe(true);
+    await groceries.init();
+    expect(groceries.list[0]!.ticked).toBe(true);
+  });
+
+  it('takes a meal moved later on the other phone', async () => {
+    const e = await plan.add('r1', '2026-12-08', null);
+    await plan.merge([{ ...e, date: '2026-12-10', updatedAt: new Date(Date.now() + 60_000).toISOString() }]);
+    expect(plan.list[0]!.date).toBe('2026-12-10');
+  });
+
+  it('stamps every change to the list and the plan', async () => {
+    await groceries.addTyped('eggs');
+    const before = groceries.list[0]!.updatedAt!;
+    await new Promise((r) => setTimeout(r, 5));
+    await groceries.toggle(groceries.list[0]!.id);
+    expect(groceries.list[0]!.updatedAt! > before).toBe(true);
+    const e = await plan.add('r1', '2026-12-08', null);
+    await new Promise((r) => setTimeout(r, 5));
+    await plan.move(e.id, '2026-12-09');
+    expect(plan.list[0]!.updatedAt! > e.updatedAt!).toBe(true);
+  });
+
+  it('keeps a deleted collection deleted through a merge', async () => {
+    const c = (await library.addCollection('Dinner'))!;
+    await library.removeCollection(c.id);
+    await library.merge([], [c], new Map());
+    expect(library.collections).toEqual([]);
+  });
+
+  it('deletes a collection the other phone deleted', async () => {
+    const c = (await library.addCollection('Dinner'))!;
+    await library.merge([], [], new Map(), [{ id: c.id, at: new Date().toISOString() }]);
+    expect(library.collections).toEqual([]);
+  });
+
+  it('makes two phones\' "Dinner" one collection', async () => {
+    const mine = (await library.addCollection('Dinner'))!;
+    const theirs = { id: 'their-dinner', name: 'dinner', createdAt: new Date().toISOString() };
+    const r = draftToRecipe({ ...emptyDraft(), title: 'Stew', ingredients: '1 onion', steps: 'Cook.', collectionIds: ['their-dinner'] }, undefined);
+    await library.merge([r], [theirs], new Map());
+    expect(library.collections.map((c) => c.id)).toEqual([mine.id]);
+    expect(library.get(r.id)!.collectionIds).toEqual([mine.id]);
   });
 });
