@@ -71,8 +71,10 @@ class Groceries {
     const amount = { qty: ing.qty, qtyMax: ing.qtyMax, unit: ing.unit, unitText: ing.unit ? null : ing.unitText };
     const hasAmount = amount.qty !== null || !!amount.unit || !!amount.unitText;
     const cleanNote = note.trim().slice(0, 200);
+    const stamp = new Date().toISOString();
     const next: GroceryItem = {
       ...g,
+      updatedAt: stamp,
       item: ing.item,
       key,
       aisle: key === g.key ? g.aisle : aisleFor(ing.item, settings.current.aisles, ing.unit),
@@ -84,6 +86,7 @@ class Groceries {
     if (!twin) return this.patch(id, () => next);
     const merged: GroceryItem = {
       ...twin,
+      updatedAt: stamp,
       ticked: twin.ticked && g.ticked,
       amounts: next.amounts.reduce(mergeAmount, twin.ticked ? [] : twin.amounts),
       recipeIds: [...new Set([...twin.recipeIds, ...g.recipeIds])],
@@ -141,19 +144,22 @@ class Groceries {
 
   /**
    * Merges a list from a backup or a synced copy: items not here (by id or by name) are
-   * added unless deleted here, and items the other copy deleted go. Ours win otherwise.
+   * added unless deleted here, and items the other copy deleted go. Where both have an
+   * item, the one changed last wins, so ticking it off on one phone ticks it on the other.
    */
   async merge(items: GroceryItem[], deleted: { id: string }[] = [], history: string[] = []): Promise<void> {
     const gone = new Set(deleted.map((d) => d.id));
     const keys = new Set(this.list.map((g) => g.key));
-    const ids = new Set(this.list.map((g) => g.id));
-    const fresh = items.filter((g) => !ids.has(g.id) && !keys.has(g.key) && !tombstones.at(g.id) && !gone.has(g.id));
+    const mine = new Map(this.list.map((g) => [g.id, g]));
+    const fresh = items.filter((g) => !mine.has(g.id) && !keys.has(g.key) && !tombstones.at(g.id) && !gone.has(g.id));
+    const newer = items.filter((g) => mine.has(g.id) && !gone.has(g.id) && (g.updatedAt ?? '') > (mine.get(g.id)!.updatedAt ?? ''));
     const removed = this.list.filter((g) => gone.has(g.id)).map((g) => g.id);
     await db.transaction('rw', db.groceries, async () => {
-      if (fresh.length) await db.groceries.bulkPut(fresh);
+      if (fresh.length || newer.length) await db.groceries.bulkPut([...fresh, ...newer]);
       if (removed.length) await db.groceries.bulkDelete(removed);
     });
-    this.list = [...this.list.filter((g) => !gone.has(g.id)), ...fresh];
+    const byId = new Map(newer.map((g) => [g.id, g]));
+    this.list = [...this.list.filter((g) => !gone.has(g.id)).map((g) => byId.get(g.id) ?? g), ...fresh];
     if (history.length) {
       const known = new Set(this.history.map(groceryKey));
       this.history = [...this.history, ...history.filter((h) => !known.has(groceryKey(h)))].slice(0, HISTORY_MAX);
@@ -170,7 +176,7 @@ class Groceries {
   private async patch(id: string, change: (g: GroceryItem) => GroceryItem): Promise<void> {
     const g = this.list.find((x) => x.id === id);
     if (!g) return;
-    const next = change(g);
+    const next = { ...change(g), updatedAt: new Date().toISOString() };
     await db.groceries.put($state.snapshot(next) as GroceryItem);
     this.list = this.list.map((x) => (x.id === id ? next : x));
   }

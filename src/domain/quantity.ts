@@ -11,7 +11,7 @@ const VULGAR: Record<string, number> = {
 const VULGAR_CLASS = Object.keys(VULGAR).join('');
 
 // One number: "1 1/2", "1½", "1 ½", "3/4", "½", "1.5", "1,5", "12".
-const NUMBER = `(?:\\d+\\s*[${VULGAR_CLASS}]|\\d+\\s+\\d+\\s*[/⁄]\\s*\\d+|\\d+\\s*[/⁄]\\s*\\d+|[${VULGAR_CLASS}]|\\d+(?:[.,]\\d+)?)`;
+const NUMBER = `(?:\\d+-\\d+\\s*[/⁄]\\s*\\d+|\\d+\\s*[${VULGAR_CLASS}]|\\d+\\s+\\d+\\s*[/⁄]\\s*\\d+|\\d+\\s*[/⁄]\\s*\\d+|[${VULGAR_CLASS}]|\\d+(?:[.,]\\d+)?)`;
 const RANGE_SEP = `\\s*(?:-|–|—|to|a|à|bis)\\s*`;
 const LEADING = new RegExp(`^(${NUMBER})(?:${RANGE_SEP}(${NUMBER}))?(?![\\d/])`, 'i');
 
@@ -21,7 +21,7 @@ export function parseNumber(token: string): number | null {
   let m = /^(\d+)\s*([^\d\s./,])$/.exec(t);
   if (m && VULGAR[m[2]!] !== undefined) return Number(m[1]) + VULGAR[m[2]!]!;
   if (VULGAR[t] !== undefined) return VULGAR[t]!;
-  m = /^(\d+)\s+(\d+)\s*\/\s*(\d+)$/.exec(t);
+  m = /^(\d+)(?:\s+|-)(\d+)\s*\/\s*(\d+)$/.exec(t);
   if (m) return Number(m[3]) ? Number(m[1]) + Number(m[2]) / Number(m[3]) : null;
   m = /^(\d+)\s*\/\s*(\d+)$/.exec(t);
   if (m) return Number(m[2]) ? Number(m[1]) / Number(m[2]) : null;
@@ -43,12 +43,14 @@ export function parseLeadingQuantity(text: string): LeadingQuantity | null {
   if (!m) return null;
   const qty = parseNumber(m[1]!);
   if (qty === null) return null;
-  const max = m[2] ? parseNumber(m[2]) : null;
-  return {
-    qty,
-    qtyMax: max !== null && max > qty ? max : null,
-    rest: text.trim().slice(m[0].length).trimStart(),
-  };
+  const rest = text.trim().slice(m[0].length).trimStart();
+  // "1,000 g", "1.500 ml": three digits after the separator, before grams or millilitres, are thousands.
+  const metric = /^(?:g|gr|grams?|grammes?|gramm|ml|millilit(?:er|re)s?)\b/i.test(rest);
+  const value = (token: string | undefined, parsed: number | null) =>
+    metric && token && /^\d{1,3}[.,]\d{3}$/.test(token.trim()) ? Number(token.trim().replace(/[.,]/, '')) : parsed;
+  const low = value(m[1], qty)!;
+  const high = value(m[2], m[2] ? parseNumber(m[2]) : null);
+  return { qty: low, qtyMax: high !== null && high > low ? high : null, rest };
 }
 
 const NICE_FRACTIONS: [number, string][] = [
@@ -64,6 +66,8 @@ export function formatQuantity(value: number, style: 'fraction' | 'decimal', loc
   if (!Number.isFinite(value) || value <= 0) return '';
   if (style === 'decimal') {
     const rounded = value >= 100 ? Math.round(value / 5) * 5 : value >= 10 ? Math.round(value) : Math.round(value * 10) / 10;
+    // A pinch scaled right down still reads as something, not "0 g".
+    if (!rounded) return `<${(0.1).toLocaleString(locale)}`;
     return rounded.toLocaleString(locale, { maximumFractionDigits: 1 });
   }
   const whole = Math.floor(value);

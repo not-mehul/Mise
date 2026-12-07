@@ -140,9 +140,17 @@ const DENSITIES: [RegExp, number][] = [
   [/breadcrumbs|pan rallado|chapelure|semmelbrösel|paniermehl/i, 0.45],
 ];
 
+// Each pattern must name what the item is, its last words ("rice", not "rice vinegar"; "butter",
+// not "buttermilk"), allowing a plural and a trailing "cheese" or "powder".
+const DENSITY_AT_END: [RegExp, number][] = DENSITIES.map(([re, d]) => [
+  new RegExp(`(?:${re.source})s?(?:\\s*(?:cheese|queso|fromage|käse|powder|pulver|en poudre|en polvo))?$`, re.flags),
+  d,
+]);
+
 /** Grams per millilitre for an ingredient, when Mise knows it. */
 export function densityOf(item: string): number | null {
-  return DENSITIES.find(([re]) => re.test(item))?.[1] ?? null;
+  const text = item.trim();
+  return DENSITY_AT_END.find(([re]) => re.test(text))?.[1] ?? null;
 }
 
 function usVolume(ml: number): { value: number; unit: Unit } {
@@ -167,16 +175,30 @@ export function convertFor(value: number, from: Unit, to: 'metric' | 'us', item:
 
 // ---------- oven temperatures ----------
 
-const TEMPERATURE = /(\d{2,3})\s*(?:°|º|degrees?\s*)\s*([CF])\b|(\d{3})([CF])\b/g;
+// "180 °C", "350°F", "180-200 °C", "-18 °C", "220C". A minus only counts at the start of a word.
+const TEMPERATURE = /(?<![\d\p{L}-])(-?\d{2,3})(?:\s*(?:-|–|to)\s*(\d{2,3}))?\s*(?:°|º|degrees?\s*)\s*([CF])(?!\p{L})|(?<![\d\p{L}-])(\d{3})([CF])(?!\p{L})/giu;
 
-/** "180 °C" in a step, as the other scale wants it: 350 °F in US mode, 180 °C in metric. Rounded to 5. */
+/** Degrees as ovens are marked: °F to the nearest 25 in the oven range, °C to the nearest 10. */
+function toScale(value: number, to: 'C' | 'F'): number {
+  if (to === 'F') {
+    const f = (value * 9) / 5 + 32;
+    return f >= 250 ? Math.round(f / 25) * 25 : Math.round(f / 5) * 5;
+  }
+  const c = ((value - 32) * 5) / 9;
+  return c >= 100 ? Math.round(c / 10) * 10 : Math.round(c / 5) * 5;
+}
+
+/** "180 °C" in a step, as the other scale wants it: 350 °F in US mode, 180 °C in metric. */
 export function convertTemperatures(text: string, mode: 'original' | 'metric' | 'us'): string {
   if (mode === 'original') return text;
-  return text.replace(TEMPERATURE, (whole, a: string | undefined, scaleA: string | undefined, b: string | undefined, scaleB: string | undefined) => {
-    const value = Number(a ?? b);
+  const scales = new Set([...text.matchAll(TEMPERATURE)].map((m) => (m[3] ?? m[5])!.toUpperCase()));
+  // "180 °C / 350 °F" already says both.
+  if (scales.size > 1) return text;
+  const want = mode === 'us' ? 'F' : 'C';
+  return text.replace(TEMPERATURE, (whole, a: string | undefined, top: string | undefined, scaleA: string | undefined, b: string | undefined, scaleB: string | undefined) => {
     const scale = (scaleA ?? scaleB)!.toUpperCase();
-    if (scale === 'C' && mode === 'us') return `${Math.round((value * 9) / 5 / 5 + 32 / 5) * 5} °F`;
-    if (scale === 'F' && mode === 'metric') return `${Math.round(((value - 32) * 5) / 9 / 5) * 5} °C`;
-    return whole;
+    if (scale === want) return whole;
+    const low = toScale(Number(a ?? b), want);
+    return top ? `${low}–${toScale(Number(top), want)} °${want}` : `${low} °${want}`;
   });
 }

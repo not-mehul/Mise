@@ -59,9 +59,16 @@ export function parseIngredient(line: string, id: string = newId()): Ingredient 
       q = parseLeadingQuantity(rest);
     }
   }
+  let size: string | null = null;
   if (q) {
     ({ qty, qtyMax } = q);
     rest = q.rest;
+    // "1 (14 oz) can tomatoes", "2 x 400g tins chickpeas": the size of each is a note; the container is the unit.
+    const each = /^\(([^)]*)\)\s*/.exec(rest) ?? /^[x×]\s*(\d+(?:[.,]\d+)?\s?[\p{L}]+\.?)\s+/u.exec(rest);
+    if (each && parseLeadingUnit(rest.slice(each[0].length))) {
+      size = each[1]!.trim();
+      rest = rest.slice(each[0].length);
+    }
   }
   // "a pinch of salt": an article before a unit counts as one.
   const article = !q ? /^(?:a|an|un|una|une|ein|eine|einen)\s+/i.exec(rest) : null;
@@ -81,7 +88,7 @@ export function parseIngredient(line: string, id: string = newId()): Ingredient 
   rest = rest.replace(OF, '');
 
   // Notes: anything in brackets, then anything after the first comma.
-  const notes: string[] = [];
+  const notes: string[] = size ? [size] : [];
   rest = rest.replace(/\s*\(([^)]*)\)\s*/g, (_, inner: string) => {
     if (inner.trim()) notes.push(inner.trim());
     return ' ';
@@ -181,6 +188,7 @@ export function showIngredient(ing: Ingredient, factor: number, mode: UnitMode, 
       unitText = unitLabel(c.unit, max ?? qty);
     }
   }
+  if (unit && unitText === ing.unitText && [unit.short, unit.plural, unit.id].includes(unitText?.toLowerCase().replace(/\.$/, '') ?? '')) unitText = unitLabel(unit, max ?? qty);
   const style = unit?.style ?? 'fraction';
   const n = formatQuantity(qty, style, locale);
   const range = max !== null ? `${n}–${formatQuantity(max, style, locale)}` : n;
@@ -194,7 +202,7 @@ export function showIngredient(ing: Ingredient, factor: number, mode: UnitMode, 
 export function singular(word: string): string {
   if (word.length <= 3) return word;
   if (word.endsWith('ies') && word.length > 4) return `${word.slice(0, -3)}y`;
-  if (/(?:ea|oa|i)ves$/.test(word)) return `${word.slice(0, -3)}f`;
+  if (/(?:lea|loa|kni|hal|shel|thie|wol|scar)ves$/.test(word)) return `${word.slice(0, -3)}f`;
   if (word.endsWith('oes')) return word.slice(0, -2);
   if (/(?:ss|sh|ch|x)es$/.test(word)) return word.slice(0, -2);
   if (word.endsWith('s') && !/(?:ss|us|is)$/.test(word)) return word.slice(0, -1);

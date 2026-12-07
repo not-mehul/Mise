@@ -36,6 +36,8 @@ export interface Settings {
   syncFolder?: { uri: string; name: string };
   /** When the copy in the sync folder was last merged (ISO time). */
   lastSyncAt?: string;
+  /** When a sync last failed (ISO time); shown until one succeeds. */
+  syncFailedAt?: string;
   /** "In the kitchen": what you have in, from ticked groceries and what you add (src/domain/kitchen.ts). */
   kitchen: KitchenItem[];
   /** When each thing last left the kitchen, so a synced copy doesn't bring it back. */
@@ -76,6 +78,7 @@ export function normaliseSettings(value: unknown): Settings {
   const folder = v.syncFolder as Partial<{ uri: unknown; name: unknown }> | undefined;
   if (folder && typeof folder.uri === 'string' && /^content:\/\//.test(folder.uri)) settings.syncFolder = { uri: folder.uri, name: typeof folder.name === 'string' ? folder.name : '' };
   if (typeof v.lastSyncAt === 'string' && !Number.isNaN(Date.parse(v.lastSyncAt))) settings.lastSyncAt = v.lastSyncAt;
+  if (typeof v.syncFailedAt === 'string' && !Number.isNaN(Date.parse(v.syncFailedAt))) settings.syncFailedAt = v.syncFailedAt;
   if (typeof v.lastBackupAt === 'string' && !Number.isNaN(Date.parse(v.lastBackupAt))) settings.lastBackupAt = v.lastBackupAt;
   return settings;
 }

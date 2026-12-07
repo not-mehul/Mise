@@ -42,6 +42,11 @@ async function start(): Promise<void> {
   mount(App, { target: document.getElementById('app')! });
   await tombstones.init();
   await Promise.all([library.init(), groceries.init(), plan.init()]);
+  // Tidy what nothing points to any more (a recipe deleted with the app closed on its undo toast).
+  if (library.status === 'ready') {
+    await library.sweepPhotos().catch((err) => console.warn('Tidying photos failed:', err));
+    await plan.dropOrphans((id) => !!library.get(id)).catch((err) => console.warn('Tidying the plan failed:', err));
+  }
 
   if (isNative) {
     // Android back: close the topmost overlay, then return to Recipes, then exit (style.md §14).

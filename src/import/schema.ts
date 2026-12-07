@@ -6,6 +6,7 @@
 
 import { emptyDraft, macroValue, type RecipeDraft } from '../domain/recipe';
 import { decodeEntities, htmlToText } from './html';
+import { parseMinutes } from './text';
 
 type Json = Record<string, unknown>;
 
@@ -37,7 +38,7 @@ function clean(v: unknown): string {
   return (/[<&]/.test(v) ? htmlToText(v).replace(/\n+/g, ' ') : v).replace(/\s+/g, ' ').trim();
 }
 
-/** "PT1H30M" → 90. Also takes plain "45 minutes". */
+/** "PT1H30M" → 90. Also takes plain "45 minutes" and "1 hour 30 minutes". */
 export function isoMinutes(v: unknown): number | null {
   if (typeof v !== 'string') return null;
   const m = /^P(?:(\d+)D)?T?(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?$/i.exec(v.trim());
@@ -45,8 +46,7 @@ export function isoMinutes(v: unknown): number | null {
     const min = Number(m[1] ?? 0) * 1440 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) + Number(m[4] ?? 0) / 60;
     return min > 0 ? Math.round(min) : null;
   }
-  const n = /(\d+)\s*min/i.exec(v);
-  return n ? Number(n[1]) : null;
+  return parseMinutes(v);
 }
 
 function servings(v: unknown): string {

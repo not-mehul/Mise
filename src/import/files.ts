@@ -10,7 +10,7 @@ import { emptyDraft, type Macro, type RecipeDraft } from '../domain/recipe';
 import { base64ToBytes } from '../lib/base64';
 import { isZip, parseBackup, type BackupData } from '../lib/backup';
 import { draftFromSchema, findRecipe } from './schema';
-import { readMacros } from './text';
+import { parseMinutes, readMacros } from './text';
 
 export interface ForeignRecipe {
   draft: RecipeDraft;
@@ -22,13 +22,19 @@ export type RecipeFile = { kind: 'mise'; data: BackupData } | { kind: 'recipes';
 type Json = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
 
-/** "45 mins", "1 hr 10 min" → minutes as text, or ''. */
+/** "45 mins", "1 hr 10 min", "1:30", "10-15 minutes" (the low end) → minutes as text, or ''. */
 function minutes(v: unknown): string {
   const text = str(v).toLowerCase();
   if (!text) return '';
-  let total = 0;
-  for (const m of text.matchAll(/(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes)?\b/g)) total += Number(m[1]) * (m[2]?.startsWith('h') ? 60 : 1);
-  return total > 0 ? String(Math.round(total)) : '';
+  const clock = /^(\d{1,2}):(\d{2})$/.exec(text);
+  if (clock) return String(Number(clock[1]) * 60 + Number(clock[2])) || '';
+  const low = text.replace(/(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*\d+(?:\.\d+)?/g, '$1');
+  if (/^\d+(?:\.\d+)?$/.test(low)) {
+    const n = Math.round(Number(low));
+    return n > 0 ? String(n) : '';
+  }
+  const m = parseMinutes(low);
+  return m ? String(m) : '';
 }
 
 /** One recipe from Paprika's JSON. */

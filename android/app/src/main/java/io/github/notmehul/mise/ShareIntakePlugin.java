@@ -100,9 +100,13 @@ public class ShareIntakePlugin extends Plugin {
         return Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action);
     }
 
-    /** A file opened with Mise; mise:// links are the App plugin's. */
+    /**
+     * A file opened with Mise; mise:// links are the App plugin's. Only content:// files: a
+     * file:// path would be read with Mise's own permissions, so another app could point it at
+     * Mise's private files.
+     */
     private static boolean isFile(Uri uri) {
-        return uri != null && ("content".equals(uri.getScheme()) || "file".equals(uri.getScheme()));
+        return uri != null && "content".equals(uri.getScheme());
     }
 
     private JSObject read(Intent intent) {
@@ -154,6 +158,7 @@ public class ShareIntakePlugin extends Plugin {
 
     /** A recipe file, as {file: {name, data}} with the bytes in base64, or null. */
     private JSObject file(Uri uri) {
+        if (!isFile(uri)) return null;
         ContentResolver resolver = getContext().getContentResolver();
         String name = "";
         try (Cursor cursor = resolver.query(uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
@@ -188,6 +193,7 @@ public class ShareIntakePlugin extends Plugin {
 
     /** The photo as an upright JPEG no longer than MAX_SIDE, base64, or null. */
     private String jpeg(Uri uri) {
+        if (!isFile(uri)) return null;
         ContentResolver resolver = getContext().getContentResolver();
         try {
             BitmapFactory.Options bounds = new BitmapFactory.Options();

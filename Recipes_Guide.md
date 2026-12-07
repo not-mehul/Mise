@@ -103,7 +103,7 @@ Fields go **between the title and the first `##` heading**, one per line, as `Na
 | `Cook` | `Cook time`, `Cooking`, `Bake`, `Baking time` | A duration | Cook time |
 | `Total` | `Total time`, `Ready in`, `Time` | A duration | Total time. Leave it out and Mise shows prep + cook |
 | `Tags` | `Tag`, `Keywords`, `Category` | Words separated by commas: `pasta, quick, vegetarian`. `#pasta #quick` also works | Tags, stored in lower case |
-| `Collections` | `Collection` | Collection names separated by commas | Filed in those collections (see below) |
+| `Collections` | `Collection` | Collection names separated by commas. Put a name with a comma in it in quotes: `"Quick, easy", Dinner` | Filed in those collections (see below) |
 | `Source` | `URL`, `Link` | A web link starting with `https://`. Anything that isn't a link is taken as the author | The source link on the recipe page |
 | `Author` | `By`, `Credit` | A name, site name or `@handle` | Shown on the recipe card and page |
 | `Calories` | `kcal`, `Energy` | A number, per serving | Calories (kcal) |

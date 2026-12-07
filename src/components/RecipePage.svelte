@@ -1,5 +1,8 @@
 <script lang="ts">
   import { Stepper } from 'dusk-dawn';
+  import { untrack } from 'svelte';
+  import { cookPages, resumePlace } from '../domain/cook';
+  import { loadPlace } from '../state/cookPlace';
   import { showIngredient, type UnitMode } from '../domain/ingredient';
   import { groceryKey } from '../domain/groceries';
   import { MACROS, hasNutrition, linkHost, recipeToDraft, totalTime, type Recipe } from '../domain/recipe';
@@ -22,7 +25,9 @@
   const base = $derived(recipe.servings ?? 0);
   let servings = $state(0);
   $effect.pre(() => {
-    if (!servings) servings = base || 1;
+    // Cooking it a little while ago: the servings it was cooked for, so Start cooking resumes with them.
+    const cooking = base ? untrack(() => resumePlace(loadPlace(), recipe.id, cookPages(recipe).length)) : null;
+    if (!servings) servings = cooking?.servings || base || 1;
   });
   const factor = $derived(base ? servings / base : 1);
   let units = $state<UnitMode>('original');
@@ -45,10 +50,13 @@
   }
 
   async function remove() {
-    const title = recipe.title;
-    const { undo, forget } = await library.remove(recipe.id);
+    // Read before anything is awaited: once it is deleted, this page's recipe is gone.
+    const { id, title } = recipe;
+    const { undo, forget } = await library.remove(id);
+    // Its planned meals go with it now (not when the toast goes, which may never happen), and come back with Undo.
+    const replan = await plan.remove(plan.list.filter((e) => e.recipeId === id).map((e) => e.id));
     ui.show({ kind: 'list' });
-    ui.notify(t('recipe.deleted', { title }), 'info', { label: t('action.undo'), run: () => void undo(), dismissed: () => void forget().then(() => plan.forgetRecipe(recipe.id)) });
+    ui.notify(t('recipe.deleted', { title }), 'info', { label: t('action.undo'), run: () => void undo().then(replan), dismissed: () => void forget() });
   }
 
   function cook() {

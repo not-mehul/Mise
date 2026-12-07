@@ -5,7 +5,8 @@
 
 import type { Photo } from '../data/db';
 import { t } from '../i18n/index.svelte';
-import { BACKUP_PREFIX, backupsToPrune, isBackupDue, type BackupData, type BackupExtras } from '../lib/backup';
+import type { BackupData, BackupExtras } from '../lib/backup';
+import { BACKUP_PREFIX, backupsToPrune, isBackupDue } from '../lib/backupSchedule';
 import { recipeToMarkdown, type MarkdownLabels } from '../lib/markdown';
 import type { Recipe } from '../domain/recipe';
 import { datedName, deleteOutput, isNative, listOutputs, saveFile, shareFile, type OutputFile } from '../platform/output';
@@ -55,6 +56,22 @@ export async function backupBytes(now = new Date()): Promise<Uint8Array> {
   const ids = [...new Set(library.recipes.flatMap((r) => r.photoIds))];
   const photos = (await Promise.all(ids.map((id) => library.photo(id)))).filter((p): p is Photo => !!p);
   return buildBackupZip(library.recipes, library.collections, photos, now, $state.snapshot(extras()) as BackupExtras);
+}
+
+/**
+ * This phone's copy for the sync folder: the data without photos (each photo is a file of its
+ * own there). `key` is the same while nothing changes, so an unchanged copy isn't written again.
+ */
+export async function syncCopy(): Promise<{ key: string; photoIds: string[]; bytes: () => Promise<Uint8Array> }> {
+  const { buildJson, zipBackup } = await backupLib();
+  const data = $state.snapshot(extras()) as BackupExtras;
+  const recipes = $state.snapshot(library.recipes) as Recipe[];
+  const collections = library.collections;
+  return {
+    key: buildJson(recipes, collections, new Date(0), data),
+    photoIds: [...new Set(recipes.flatMap((r) => r.photoIds))],
+    bytes: () => zipBackup(buildJson(recipes, collections, new Date(), data)),
+  };
 }
 
 async function backupFile(now = new Date()): Promise<OutputFile> {

@@ -29,7 +29,8 @@
   const pages = $derived(cookPages(recipe));
   const resumed = untrack(() => resumePlace(loadPlace(), recipe.id, pages.length));
   let page = $state(untrack(() => resumed?.page ?? 0));
-  const servings = untrack(() => resumed?.servings ?? chosen);
+  // The servings the recipe page shows, which start from the place being resumed (RecipePage).
+  const servings = untrack(() => chosen);
   let gathered = $state<Record<string, boolean>>(untrack(() => Object.fromEntries((resumed?.gathered ?? []).map((id) => [id, true]))));
   const factor = $derived(recipe.servings ? servings / recipe.servings : 1);
   const current = $derived(pages[Math.min(page, pages.length - 1)]!);
@@ -153,6 +154,13 @@
           return [shown.amount, shown.item].filter(Boolean).join(' ');
         });
         if (list.length) void speak(list.join(', '), locale());
+        break;
+      }
+      case 'cancel': {
+        // This step's timer, or else the one this recipe started last.
+        const mine = timers.list.filter((tm) => tm.recipeId === recipe.id);
+        const target = mine.find((tm) => tm.stepId === step?.id) ?? mine.at(-1);
+        if (target) void timers.stop(target.id);
         break;
       }
       case 'stop':

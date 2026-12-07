@@ -33,6 +33,8 @@ export interface GroceryItem {
   recipeIds: string[];
   ticked: boolean;
   addedAt: string;
+  /** When it last changed (ISO time): of two phones' copies, the newer wins. */
+  updatedAt?: string;
   /** A note for the shop: "the big tin", "ripe ones". */
   note?: string;
 }
@@ -60,6 +62,12 @@ export function groceryKey(item: string): string {
 
 /** Phrases that beat their last word: coconut milk is not dairy. */
 const PHRASES: [string, Aisle][] = [
+  // Dried flakes are spices, whatever pepper they came from.
+  ['pepper flake', 'pantry'],
+  ['chilli flake', 'pantry'],
+  ['chili flake', 'pantry'],
+  ['crushed red pepper', 'pantry'],
+  ['cream of tartar', 'pantry'],
   ['coconut milk', 'pantry'],
   ['coconut cream', 'pantry'],
   ['black pepper', 'pantry'],
@@ -90,9 +98,9 @@ const PHRASES: [string, Aisle][] = [
 
 /** Words in English, Spanish, French and German, singular. A word also matches its plural (or German -n, -en) ending. */
 const WORDS: Record<Exclude<Aisle, 'other'>, string[]> = {
-  frozen: ['frozen', 'congelado', 'congelada', 'surgelé', 'surgelée', 'tiefkühl', 'tk'],
+  frozen: ['frozen', 'congelado', 'congelada', 'surgelé', 'surgelée', 'tiefkühl', 'tk', 'ice', 'hielo', 'eis'],
   produce: [
-    'apple', 'asparagus', 'avocado', 'banana', 'basil', 'beetroot', 'berry', 'blueberry', 'broccoli', 'cabbage', 'carrot', 'cauliflower', 'celery', 'cherry', 'chilli', 'chili', 'chive', 'cilantro', 'coriander', 'courgette', 'cucumber', 'dill', 'eggplant', 'aubergine', 'fennel', 'garlic', 'ginger', 'grape', 'herb', 'kale', 'leek', 'lemon', 'lettuce', 'lime', 'mango', 'mint', 'mushroom', 'onion', 'orange', 'parsley', 'pea', 'peach', 'pear', 'plum', 'potato', 'pumpkin', 'radish', 'raspberry', 'rocket', 'arugula', 'rosemary', 'sage', 'salad', 'scallion', 'shallot', 'spinach', 'squash', 'strawberry', 'thyme', 'tomato', 'zucchini', 'capsicum', 'jalapeño', 'jalapeno', 'sweetcorn',
+    'apple', 'asparagus', 'avocado', 'banana', 'basil', 'beetroot', 'berry', 'blueberry', 'broccoli', 'cabbage', 'carrot', 'cauliflower', 'celery', 'cherry', 'chilli', 'chili', 'chive', 'cilantro', 'coriander', 'courgette', 'cucumber', 'dill', 'eggplant', 'aubergine', 'fennel', 'garlic', 'ginger', 'grape', 'herb', 'kale', 'leek', 'lemon', 'lettuce', 'lime', 'mango', 'mint', 'mushroom', 'onion', 'orange', 'parsley', 'pea', 'peach', 'pear', 'plum', 'potato', 'pumpkin', 'radish', 'raspberry', 'rocket', 'arugula', 'rosemary', 'sage', 'salad', 'scallion', 'shallot', 'spinach', 'squash', 'strawberry', 'thyme', 'tomato', 'zucchini', 'capsicum', 'jalapeño', 'jalapeno', 'sweetcorn', 'tofu', 'tempeh',
     'cebolla', 'ajo', 'tomate', 'patata', 'papa', 'zanahoria', 'limón', 'pimiento', 'perejil', 'lechuga', 'manzana', 'plátano', 'champiñón', 'seta', 'pepino', 'calabacín', 'espinaca', 'puerro', 'albahaca',
     'oignon', 'ail', 'carotte', 'citron', 'poivron', 'persil', 'laitue', 'champignon', 'concombre', 'échalote', 'épinard', 'poireau', 'pomme', 'basilic', 'ciboulette',
     'zwiebel', 'knoblauch', 'kartoffel', 'möhre', 'karotte', 'zitrone', 'paprikaschote', 'petersilie', 'salat', 'apfel', 'pilz', 'gurke', 'spinat', 'lauch', 'schnittlauch', 'ingwer',
@@ -125,7 +133,9 @@ function wordAisle(word: string): Aisle | null {
     for (const w of WORDS[aisle]) {
       if (word === w) return aisle;
       // Plurals and German endings: "zwiebeln", "eier", "tomates".
-      if (word.startsWith(w) && word.length - w.length <= 2 && /^(?:s|es|n|en|er|e)$/.test(word.slice(w.length))) return aisle;
+      // Two-letter words take only their real plural ("eier"), so "eis" (ice) isn't an egg.
+      const ending = word.slice(w.length);
+      if (word.startsWith(w) && ending.length <= 2 && (w.length > 2 ? /^(?:s|es|n|en|er|e)$/ : /^er$/).test(ending)) return aisle;
     }
   }
   return null;
@@ -138,9 +148,10 @@ export function aisleFor(item: string, overrides: Record<string, Aisle> = {}, un
   if (remembered) return remembered;
   for (const [phrase, aisle] of PHRASES) if (key.includes(phrase)) return aisle;
   if (unit === 'can') return 'pantry';
-  // Dried and ground things are spices, whatever plant they came from: chilli powder, ground ginger.
-  if (SPICE.test(key)) return 'pantry';
   const words = key.split(' ');
+  // Dried and ground things are spices, whatever plant they came from: chilli powder, ground ginger.
+  // Ground meat is still meat.
+  if (SPICE.test(key) && wordAisle(words.at(-1) ?? '') !== 'meat') return 'pantry';
   if (words.includes('frozen') || words.some((w) => wordAisle(w) === 'frozen')) return 'frozen';
   // The last word names the thing ("chilli oil" is oil), the others describe it.
   const last = words.at(-1);
@@ -254,6 +265,7 @@ export function addToList(
       const ids = g.ticked ? [] : g.recipeIds;
       next[i] = {
         ...g,
+        updatedAt: now.toISOString(),
         ticked: false,
         amounts: hasAmount ? mergeAmount(amounts, amount) : amounts,
         recipeIds: add.recipeId && !ids.includes(add.recipeId) ? [...ids, add.recipeId] : ids,
@@ -269,6 +281,7 @@ export function addToList(
       recipeIds: add.recipeId ? [add.recipeId] : [],
       ticked: false,
       addedAt: now.toISOString(),
+      updatedAt: now.toISOString(),
     });
   }
   return next;
@@ -318,6 +331,7 @@ export function normaliseItem(value: unknown): GroceryItem | null {
     recipeIds: Array.isArray(v.recipeIds) ? v.recipeIds.filter((r): r is string => typeof r === 'string') : [],
     ticked: v.ticked === true,
     addedAt: typeof v.addedAt === 'string' ? v.addedAt : new Date().toISOString(),
+    updatedAt: typeof v.updatedAt === 'string' ? v.updatedAt : typeof v.addedAt === 'string' ? v.addedAt : '',
     ...(typeof v.note === 'string' && v.note.trim() ? { note: v.note.trim().slice(0, 200) } : {}),
   };
 }

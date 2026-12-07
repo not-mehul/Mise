@@ -19,7 +19,7 @@ class Plan {
   }
 
   async add(recipeId: string, date: string, servings: number | null): Promise<PlanEntry> {
-    const entry: PlanEntry = { id: newId(), date, recipeId, servings, listed: false };
+    const entry: PlanEntry = { id: newId(), date, recipeId, servings, listed: false, updatedAt: new Date().toISOString() };
     await db.plan.put(entry);
     this.list = [...this.list, entry];
     return entry;
@@ -63,26 +63,38 @@ class Plan {
     await this.patch(ids, (e) => ({ ...e, listed: true }));
   }
 
+  /** Drops entries whose recipe isn't in the library any more. */
+  async dropOrphans(has: (recipeId: string) => boolean): Promise<void> {
+    const ids = this.list.filter((e) => !has(e.recipeId)).map((e) => e.id);
+    if (ids.length) await this.remove(ids);
+  }
+
   /** Drops entries for a recipe that was deleted. */
   async forgetRecipe(recipeId: string): Promise<void> {
     const ids = this.list.filter((e) => e.recipeId === recipeId).map((e) => e.id);
     if (ids.length) await this.remove(ids);
   }
 
-  /** Merges entries from a backup or a synced copy: ones not here (or deleted here) are added; ones it deleted go. */
+  /**
+   * Merges entries from a backup or a synced copy: ones not here (or deleted here) are added, ones it
+   * deleted go, and where both have an entry the one changed last wins (a meal moved to Thursday).
+   */
   async merge(entries: PlanEntry[], deleted: { id: string }[] = []): Promise<number> {
     const gone = new Set(deleted.map((d) => d.id));
-    const known = new Set(this.list.map((e) => e.id));
-    const fresh = entries.filter((e) => !known.has(e.id) && !gone.has(e.id) && !tombstones.at(e.id));
+    const mine = new Map(this.list.map((e) => [e.id, e]));
+    const fresh = entries.filter((e) => !mine.has(e.id) && !gone.has(e.id) && !tombstones.at(e.id));
+    const newer = entries.filter((e) => mine.has(e.id) && !gone.has(e.id) && (e.updatedAt ?? '') > (mine.get(e.id)!.updatedAt ?? ''));
     const removed = this.list.filter((e) => gone.has(e.id)).map((e) => e.id);
-    if (fresh.length) await db.plan.bulkPut(fresh);
+    if (fresh.length || newer.length) await db.plan.bulkPut([...fresh, ...newer]);
     if (removed.length) await db.plan.bulkDelete(removed);
-    this.list = [...this.list.filter((e) => !gone.has(e.id)), ...fresh];
+    const byId = new Map(newer.map((e) => [e.id, e]));
+    this.list = [...this.list.filter((e) => !gone.has(e.id)).map((e) => byId.get(e.id) ?? e), ...fresh];
     return fresh.length;
   }
 
   private async patch(ids: string[], change: (e: PlanEntry) => PlanEntry): Promise<void> {
-    const next = this.list.map((e) => (ids.includes(e.id) ? change(e) : e));
+    const stamp = new Date().toISOString();
+    const next = this.list.map((e) => (ids.includes(e.id) ? { ...change(e), updatedAt: stamp } : e));
     await db.plan.bulkPut(next.filter((e) => ids.includes(e.id)));
     this.list = next;
   }

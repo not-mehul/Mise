@@ -4,7 +4,7 @@
 // ============================================================
 
 import { keyWord, showIngredient, singular, type IngredientGroup, type UnitMode } from './ingredient';
-import { convertTemperatures } from './units';
+import { convertTemperatures, parseLeadingUnit } from './units';
 import { parseNumber } from './quantity';
 
 export interface StepTimer {
@@ -29,9 +29,9 @@ const UNIT_SECONDS: [RegExp, number][] = [
   [/^(?:m|min|mins|minute|minutes|minuto|minutos|minuten)$/i, 60],
   [/^(?:s|sec|secs|second|seconds|segundo|segundos|seconde|secondes|sek|sekunde|sekunden)$/i, 1],
 ];
-const NUM = String.raw`\d+(?:[.,]\d+)?|\d*\s*[½¼¾⅓⅔]`;
+const NUM = String.raw`\d+\s+\d+\s*\/\s*\d+|\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?(?:\s*[½¼¾⅓⅔])?|[½¼¾⅓⅔]`;
 const DURATION = new RegExp(
-  String.raw`(?<![\p{L}\d])(${NUM})(?:\s*(?:-|–|—|to|a|à|bis)\s*(${NUM}))?\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s|horas?|heures?|stunden|stunde|std|minutos?|minuten|segundos?|secondes?|sekunden|sekunde|sek)(?![\p{L}])`,
+  String.raw`(?<![\p{L}\d/.,])(${NUM})(?:\s*(?:-|–|—|to|a|à|bis)\s*(${NUM}))?\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s|horas?|heures?|stunden|stunde|std|minutos?|minuten|segundos?|secondes?|sekunden|sekunde|sek)(?![\p{L}])`,
   'giu',
 );
 
@@ -40,23 +40,33 @@ export function findTimers(text: string): StepTimer[] {
   const timers: StepTimer[] = [];
   let lastPer = Infinity;
   for (const m of text.matchAll(DURATION)) {
-    const value = parseNumber(m[1]!.replace(/\s+/g, ''));
+    const value = parseNumber(m[1]!.replace(/\s+(?=[½¼¾⅓⅔])/g, ''));
     const per = UNIT_SECONDS.find(([re]) => re.test(m[3]!))?.[1];
     if (value === null || !per) continue;
     // A bare "m" or "s" only counts straight after a number ("10m"), not "10 s" in prose.
     if (/^[ms]$/i.test(m[3]!) && /\s/.test(m[0].slice(m[1]!.length, m[0].length - 1))) continue;
-    const seconds = Math.round(value * per);
+    let seconds = Math.round(value * per);
+    let end = m.index! + m[0].length;
+    // "1h30", "1 h 30": the minutes after an hour, written without their unit.
+    const tail = per === 3600 ? /^\s*(\d{1,2})(?![\d.,/]|\s*[°%×]|\s*x\b)/u.exec(text.slice(end)) : null;
+    const next = tail ? /^\s*(\p{L}+)/u.exec(text.slice(end + tail[0].length))?.[1] : undefined;
+    // …unless a unit follows: "1 h 30 min" is merged below, "1 h, 30 g sugar" is not minutes.
+    const unitAfter = !!next && (UNIT_SECONDS.some(([re]) => re.test(next)) || !!parseLeadingUnit(next));
+    if (tail && !unitAfter && Number(tail[1]) < 60) {
+      seconds += Number(tail[1]) * 60;
+      end += tail[0].length;
+    }
     if (seconds <= 0 || seconds > 48 * 3600) continue;
     const start = m.index!;
     const prev = timers.at(-1);
     // "1 hour 30 minutes" is one timer; "5 minutes and 3 minutes" are two.
     if (prev && per < lastPer && /^\s*(?:and|y|et|und)?\s*$/i.test(text.slice(prev.end, start))) {
       prev.seconds += seconds;
-      prev.end = start + m[0].length;
+      prev.end = end;
       lastPer = per;
       continue;
     }
-    timers.push({ start, end: start + m[0].length, seconds });
+    timers.push({ start, end, seconds });
     lastPer = per;
   }
   return timers;
@@ -66,9 +76,14 @@ export function findTimers(text: string): StepTimer[] {
 function mention(text: string, item: string): { start: number; end: number } | null {
   const word = keyWord(item);
   if (word.length < 3) return null;
-  const stem = singular(word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const m = new RegExp(`(?<![\\p{L}])${stem}\\p{L}*`, 'iu').exec(text);
-  return m ? { start: m.index, end: m.index + m[0].length } : null;
+  const stem = singular(word);
+  for (const m of text.matchAll(/\p{L}+/gu)) {
+    const token = m[0].toLowerCase();
+    const one = singular(token);
+    // "cherries" ↔ "cherry", "leaves" ↔ "leaf", "Zwiebeln" ↔ "Zwiebel"; never "eggplant" for "egg".
+    if (one === stem || (token.startsWith(stem) && /^(?:s|es|n|en|er|e)$/.test(token.slice(stem.length)))) return { start: m.index!, end: m.index! + m[0].length };
+  }
+  return null;
 }
 
 /** The ingredients a step names, by each ingredient's key word. */

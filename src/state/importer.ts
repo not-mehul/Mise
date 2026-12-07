@@ -47,9 +47,21 @@ export async function attachPhoto(draft: RecipeDraft, file: Blob | null): Promis
   }
 }
 
+/** A picture's link as a full http(s) address: pages often write "/img/x.jpg" or "//cdn…/x.jpg". */
+export function pictureUrl(src: string | null, page: string): string | null {
+  if (!src) return null;
+  try {
+    const u = new URL(src.trim(), page);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fromLink(url: string): Promise<LinkResult> {
   const result = await importLink(url);
-  if (result.ok && result.imageUrl) await attachPhoto(result.draft, await download(result.imageUrl));
+  const picture = result.ok ? pictureUrl(result.imageUrl, result.draft.source.url ?? url) : null;
+  if (result.ok && picture) await attachPhoto(result.draft, await download(picture));
   return result;
 }
 
