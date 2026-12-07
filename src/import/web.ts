@@ -123,7 +123,14 @@ export async function importLink(url: string, fetcher: (url: string) => Promise<
 export function findUrl(text: string): string | null {
   const m = /https?:\/\/[^\s<>"'“”]+/i.exec(text);
   if (!m) return null;
-  const url = m[0].replace(/[.,;:!?)\]]+$/, '');
+  // Sentence punctuation after a link isn't part of it, but the ")" of "…/Pho_(soup)" is.
+  let url = m[0];
+  const count = (c: string) => url.split(c).length - 1;
+  while (/[.,;:!?)\]]$/.test(url)) {
+    if (url.endsWith(')') && count('(') >= count(')')) break;
+    if (url.endsWith(']') && count('[') >= count(']')) break;
+    url = url.slice(0, -1);
+  }
   try {
     return new URL(url).href;
   } catch {

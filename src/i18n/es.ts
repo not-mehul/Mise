@@ -364,7 +364,7 @@ const es: Messages = {
   'cook.handsFree': 'Manos libres: escucha “siguiente”, “atrás”, “repite”, “temporizador”',
   'cook.handsFreeRefused': 'Mise no puede usar el micrófono, así que manos libres está desactivado.',
   'settings.handsFree': 'Cocinar con manos libres',
-  'settings.handsFreeHint': "Di «siguiente», «atrás», «repite», «temporizador» o «para» mientras cocinas.",
+  'settings.handsFreeHint': "Di «siguiente», «atrás», «repite», «temporizador», «cancela el temporizador» o «para» mientras cocinas.",
 
   'egg.found': 'Huevo de Pascua encontrado: {found} de {total}.',
   'egg.konami': 'Galletas para toda la cocina.',

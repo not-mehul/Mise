@@ -43,12 +43,14 @@ export function parseLeadingQuantity(text: string): LeadingQuantity | null {
   if (!m) return null;
   const qty = parseNumber(m[1]!);
   if (qty === null) return null;
-  const max = m[2] ? parseNumber(m[2]) : null;
-  return {
-    qty,
-    qtyMax: max !== null && max > qty ? max : null,
-    rest: text.trim().slice(m[0].length).trimStart(),
-  };
+  const rest = text.trim().slice(m[0].length).trimStart();
+  // "1,000 g", "1.500 ml": three digits after the separator, before grams or millilitres, are thousands.
+  const metric = /^(?:g|gr|grams?|grammes?|gramm|ml|millilit(?:er|re)s?)\b/i.test(rest);
+  const value = (token: string | undefined, parsed: number | null) =>
+    metric && token && /^\d{1,3}[.,]\d{3}$/.test(token.trim()) ? Number(token.trim().replace(/[.,]/, '')) : parsed;
+  const low = value(m[1], qty)!;
+  const high = value(m[2], m[2] ? parseNumber(m[2]) : null);
+  return { qty: low, qtyMax: high !== null && high > low ? high : null, rest };
 }
 
 const NICE_FRACTIONS: [number, string][] = [
@@ -64,6 +66,8 @@ export function formatQuantity(value: number, style: 'fraction' | 'decimal', loc
   if (!Number.isFinite(value) || value <= 0) return '';
   if (style === 'decimal') {
     const rounded = value >= 100 ? Math.round(value / 5) * 5 : value >= 10 ? Math.round(value) : Math.round(value * 10) / 10;
+    // A pinch scaled right down still reads as something, not "0 g".
+    if (!rounded) return `<${(0.1).toLocaleString(locale)}`;
     return rounded.toLocaleString(locale, { maximumFractionDigits: 1 });
   }
   const whole = Math.floor(value);

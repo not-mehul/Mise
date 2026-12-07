@@ -59,9 +59,16 @@ export function parseIngredient(line: string, id: string = newId()): Ingredient 
       q = parseLeadingQuantity(rest);
     }
   }
+  let size: string | null = null;
   if (q) {
     ({ qty, qtyMax } = q);
     rest = q.rest;
+    // "1 (14 oz) can tomatoes", "2 x 400g tins chickpeas": the size of each is a note; the container is the unit.
+    const each = /^\(([^)]*)\)\s*/.exec(rest) ?? /^[x×]\s*(\d+(?:[.,]\d+)?\s?[\p{L}]+\.?)\s+/u.exec(rest);
+    if (each && parseLeadingUnit(rest.slice(each[0].length))) {
+      size = each[1]!.trim();
+      rest = rest.slice(each[0].length);
+    }
   }
   // "a pinch of salt": an article before a unit counts as one.
   const article = !q ? /^(?:a|an|un|una|une|ein|eine|einen)\s+/i.exec(rest) : null;
@@ -81,7 +88,7 @@ export function parseIngredient(line: string, id: string = newId()): Ingredient 
   rest = rest.replace(OF, '');
 
   // Notes: anything in brackets, then anything after the first comma.
-  const notes: string[] = [];
+  const notes: string[] = size ? [size] : [];
   rest = rest.replace(/\s*\(([^)]*)\)\s*/g, (_, inner: string) => {
     if (inner.trim()) notes.push(inner.trim());
     return ' ';

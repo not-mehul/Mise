@@ -370,7 +370,7 @@ const en = {
   'cook.handsFree': 'Hands-free: listen for “next”, “back”, “repeat”, “timer”',
   'cook.handsFreeRefused': 'Mise can’t use the microphone, so hands-free is off.',
   'settings.handsFree': 'Hands-free cooking',
-  'settings.handsFreeHint': "Say “next”, “back”, “repeat”, “timer” or “stop” while cooking.",
+  'settings.handsFreeHint': "Say “next”, “back”, “repeat”, “timer”, “cancel timer” or “stop” while cooking.",
 
   'egg.found': 'Easter egg found: {found} of {total}.',
   'egg.konami': 'Cookies for the whole kitchen.',

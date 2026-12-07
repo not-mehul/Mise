@@ -112,7 +112,7 @@
               </div>
               {#if section.day >= today}
                 {#each prepNeeds(recipe) as need (need.stepId)}
-                  <p class="t-hint prep"><strong>{need.overnight ? t('prep.dayBefore') : t('prep.hoursAhead', { count: need.hours })}</strong> {need.text}</p>
+                  <p class="t-hint prep"><strong>{need.overnight && need.hours <= 24 ? t('prep.dayBefore') : t('prep.hoursAhead', { count: need.hours })}</strong> {need.text}</p>
                 {/each}
               {/if}
             {/if}

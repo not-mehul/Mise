@@ -46,9 +46,10 @@ const FIELDS: [Field, RegExp][] = [
   ['description', /^(?:description|about|summary)$/i],
 ];
 const FIELD_LINE = /^([\p{L}][\p{L} ]{0,24}?)\s*:\s*(.*)$/u;
-const TITLE = /^#(?!#)\s+(.+?)\s*#*$/;
-const SECTION = /^##(?!#)\s+(.+?)\s*#*$/;
-const SUBSECTION = /^###\s+(.+?)\s*#*$/;
+// A closing run of #s needs a space before it (as in Markdown), so "Best C#" keeps its #.
+const TITLE = /^#(?!#)\s+(.+?)(?:\s+#+)?\s*$/;
+const SECTION = /^##(?!#)\s+(.+?)(?:\s+#+)?\s*$/;
+const SUBSECTION = /^###\s+(.+?)(?:\s+#+)?\s*$/;
 /** A step's own marker: "1.", "2)", "Step 3:", or a bullet. */
 const STEP_MARKER = /^(?:\d{1,3}\s*[.)]\s+|step\s*\d+\s*[:.)-]?\s*|[-*•]\s+)/i;
 
@@ -125,7 +126,7 @@ export function parseMiseText(input: string, kind: SourceKind = 'text', extra: {
         case 'total': draft.totalMinutes = minutes(value); break;
         case 'tags': draft.tags = parseTags(value).join(', '); break;
         case 'collections':
-          for (const name of value.split(',').map((n) => n.trim()).filter(Boolean)) if (!collections.some((c) => c.toLowerCase() === name.toLowerCase())) collections.push(name);
+          for (const name of (value.match(/"[^"]*"|[^,]+/g) ?? []).map((n) => n.trim().replace(/^"(.*)"$/, '$1').trim()).filter(Boolean)) if (!collections.some((c) => c.toLowerCase() === name.toLowerCase())) collections.push(name);
           break;
         case 'source':
           if (webLink(value)) url = webLink(value)!;
@@ -172,9 +173,10 @@ export function parseMiseText(input: string, kind: SourceKind = 'text', extra: {
       continue;
     }
     afterHeading = false;
-    // "Source: https://…" at the very end, where Mise's older exports put it.
+    // "Source: https://…" as the very last line, where Mise's older exports put it; anywhere else it is notes.
     const kv = FIELD_LINE.exec(line);
-    if (kv && fieldOf(kv[1]!) === 'source' && webLink(kv[2]!.trim())) {
+    const last = !lines.slice(at + 1).some((l) => l.trim());
+    if (last && !url && kv && fieldOf(kv[1]!) === 'source' && webLink(kv[2]!.trim())) {
       url ||= webLink(kv[2]!.trim())!;
       continue;
     }
@@ -196,7 +198,7 @@ export function parseMiseText(input: string, kind: SourceKind = 'text', extra: {
       else steps.push(text);
       lastWasStep = true;
     } else {
-      notes.push(sub ? `${sub[1]!.replace(/:$/, '')}:` : line);
+      notes.push(sub ? `${sub[1]!.replace(/:$/, '')}:` : line.replace(/^\\#/, '#'));
     }
   }
 

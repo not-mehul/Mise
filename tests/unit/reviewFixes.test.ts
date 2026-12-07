@@ -150,8 +150,8 @@ describe('smarter units, inline amounts and sections (features)', () => {
 
   it('converts oven temperatures', async () => {
     const { convertTemperatures } = await import('../../src/domain/units');
-    expect(convertTemperatures('Heat the oven to 180°C (fan 160 °C).', 'us')).toBe('Heat the oven to 355 °F (fan 320 °F).');
-    expect(convertTemperatures('Bake at 350F.', 'metric')).toBe('Bake at 175 °C.');
+    expect(convertTemperatures('Heat the oven to 180°C (fan 160 °C).', 'us')).toBe('Heat the oven to 350 °F (fan 325 °F).');
+    expect(convertTemperatures('Bake at 350F.', 'metric')).toBe('Bake at 180 °C.');
     expect(convertTemperatures('Bake at 350F.', 'original')).toBe('Bake at 350F.');
   });
 

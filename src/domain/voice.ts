@@ -5,13 +5,15 @@
 // step being read aloud) doesn't count unless it is short.
 // ============================================================
 
-export type VoiceCommand = 'next' | 'back' | 'repeat' | 'timer' | 'ingredients' | 'stop';
+export type VoiceCommand = 'next' | 'back' | 'repeat' | 'timer' | 'cancel' | 'ingredients' | 'stop';
 
 const WORDS: [VoiceCommand, string[]][] = [
   ['next', ['next', 'next step', 'continue', 'forward', 'siguiente', 'siguiente paso', 'paso siguiente', 'adelante', 'próximo', 'suivant', 'suivante', 'étape suivante', 'weiter', 'nächster', 'nächster schritt', 'nächste']],
   ['back', ['back', 'go back', 'previous', 'atrás', 'anterior', 'volver', 'retour', 'précédent', 'précédente', 'zurück', 'vorher', 'vorheriger']],
   ['repeat', ['repeat', 'again', 'say again', 'read', 'read it', 'repite', 'repetir', 'otra vez', 'lee', 'répète', 'répéter', 'encore', 'lis', 'wiederholen', 'nochmal', 'noch mal', 'vorlesen']],
   ['timer', ['timer', 'start timer', 'start the timer', 'temporizador', 'cronómetro', 'empieza', 'minuteur', 'lance le minuteur', 'chrono', 'timer starten', 'wecker', 'starten']],
+  // Whole phrases only: "stop" alone still means stop reading.
+  ['cancel', ['cancel', 'cancel timer', 'cancel the timer', 'stop timer', 'stop the timer', 'cancela', 'cancelar', 'cancela el temporizador', 'para el temporizador', 'annule', 'annuler', 'annule le minuteur', 'arrête le minuteur', 'abbrechen', 'timer abbrechen', 'timer stoppen', 'timer stopp']],
   ['ingredients', ['ingredients', 'what do i need', 'ingredientes', 'qué necesito', 'ingrédients', 'zutaten', 'was brauche ich']],
   ['stop', ['stop', 'quiet', 'silence', 'shush', 'para', 'cállate', 'silencio', 'arrête', 'tais-toi', 'stopp', 'ruhe', 'halt']],
 ];

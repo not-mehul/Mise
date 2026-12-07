@@ -364,7 +364,7 @@ const fr: Messages = {
   'cook.handsFree': 'Mains libres : écoute « suivant », « retour », « répète », « minuteur »',
   'cook.handsFreeRefused': 'Mise ne peut pas utiliser le micro, le mode mains libres est désactivé.',
   'settings.handsFree': 'Cuisiner les mains libres',
-  'settings.handsFreeHint': "Dites « suivant », « retour », « répète », « minuteur » ou « stop » en cuisinant.",
+  'settings.handsFreeHint': "Dites « suivant », « retour », « répète », « minuteur », « annule le minuteur » ou « stop » en cuisinant.",
 
   'egg.found': 'Œuf de Pâques trouvé : {found} sur {total}.',
   'egg.konami': 'Des biscuits pour toute la brigade.',

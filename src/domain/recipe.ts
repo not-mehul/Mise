@@ -63,6 +63,9 @@ export function hasNutrition(n: Nutrition): boolean {
 export function macroValue(value: unknown): number | null {
   if (typeof value === 'number') return Number.isFinite(value) && value >= 0 && value < 100000 ? Math.round(value * 10) / 10 : null;
   if (typeof value !== 'string') return null;
+  // "1,234 kcal" and "1.234 kcal" are thousands; "32,5 g" is a decimal.
+  const thousands = /(\d{1,3})[.,](\d{3})(?![\d.,])/.exec(value);
+  if (thousands) return macroValue(Number(thousands[1]! + thousands[2]!));
   const m = /(\d+(?:[.,]\d+)?)/.exec(value);
   return m ? macroValue(Number(m[1]!.replace(',', '.'))) : null;
 }

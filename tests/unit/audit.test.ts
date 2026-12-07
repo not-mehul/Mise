@@ -3,15 +3,23 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../src/data/db';
 import { parseIngredient, showIngredient, singular } from '../../src/domain/ingredient';
-import { parseLeadingQuantity } from '../../src/domain/quantity';
-import { emptyDraft } from '../../src/domain/recipe';
+import { formatQuantity, parseLeadingQuantity } from '../../src/domain/quantity';
+import { draftToRecipe, emptyDraft, macroValue } from '../../src/domain/recipe';
 import { findTimers, linkIngredients } from '../../src/domain/steps';
 import { voiceCommand } from '../../src/domain/voice';
-import { groceryKey } from '../../src/domain/groceries';
+import { aisleFor, groceryKey } from '../../src/domain/groceries';
 import { photosToText } from '../../src/import/photo';
 import { library } from '../../src/state/library.svelte';
 import { settings } from '../../src/state/settings.svelte';
 import { tombstones } from '../../src/state/tombstones';
+import { convertTemperatures } from '../../src/domain/units';
+import { pictureUrl } from '../../src/state/importer';
+import { recipeToMarkdown } from '../../src/lib/markdown';
+import { parseMiseText } from '../../src/import/mise';
+import { draftFromPaprika } from '../../src/import/files';
+import { isoMinutes } from '../../src/import/schema';
+import { prepAhead, remindAt } from '../../src/domain/prep';
+import { findUrl } from '../../src/import/web';
 
 const seconds = (text: string) => findTimers(text).map((t) => t.seconds);
 
@@ -137,5 +145,147 @@ describe('A8 · leaving Mise is not a sync', () => {
     expect(await s.now()).toBe('failed');
     expect(await s.push()).toBe('synced');
     expect(settings.current.lastSyncAt).toBeUndefined();
+  });
+});
+
+// ---------- low-severity parsing fixes ----------
+
+
+describe('L1 · thousands and tiny amounts', () => {
+  it('reads "1,000 g" and "1.500 ml" as thousands', () => {
+    expect(parseIngredient('1,000 g flour')).toMatchObject({ qty: 1000, unit: 'g' });
+    expect(parseIngredient('1.500 ml Wasser')).toMatchObject({ qty: 1500, unit: 'ml' });
+  });
+  it('keeps decimal commas as decimals', () => {
+    expect(parseIngredient('1,5 kg Mehl')).toMatchObject({ qty: 1.5, unit: 'kg' });
+    expect(parseIngredient('2,5 g Salz')).toMatchObject({ qty: 2.5, unit: 'g' });
+  });
+  it('reads "1,234 kcal" as 1234', () => {
+    expect(macroValue('1,234 kcal')).toBe(1234);
+    expect(macroValue('32,5 g')).toBe(32.5);
+  });
+  it('never shows "0 g"', () => {
+    expect(formatQuantity(0.03, 'decimal')).toBe('<0.1');
+  });
+});
+
+describe('L2 · tin and packet sizes', () => {
+  it('reads the container as the unit and the size as a note', () => {
+    expect(parseIngredient('1 (14 oz) can diced tomatoes')).toMatchObject({ qty: 1, unit: 'can', item: 'diced tomatoes', note: '14 oz' });
+    expect(parseIngredient('2 x 400g tins chickpeas')).toMatchObject({ qty: 2, unit: 'can', item: 'chickpeas', note: '400g' });
+  });
+  it('files canned tomatoes in the pantry', () => {
+    const ing = parseIngredient('1 (14 oz) can tomatoes');
+    expect(aisleFor(ing.item, {}, ing.unit)).toBe('pantry');
+  });
+  it('leaves other brackets as notes', () => {
+    expect(parseIngredient('2 (5 oz) chicken breasts')).toMatchObject({ qty: 2, item: 'chicken breasts', note: '5 oz' });
+  });
+});
+
+describe('L3 · only weigh what the item is', () => {
+  const metric = (line: string) => showIngredient(parseIngredient(line), 1, 'metric').amount;
+  it('weighs flour, sugar and parmesan', () => {
+    expect(metric('1 cup plain flour')).toBe('125 g');
+    expect(metric('1 cup brown sugar')).toBe('220 g');
+    expect(metric('1 cup grated parmesan cheese')).toBe('99 g');
+  });
+  it('leaves liquids and vegetables named after them as volumes', () => {
+    expect(metric('1 cup buttermilk')).toBe('235 ml');
+    expect(metric('½ cup rice vinegar')).toBe('120 ml');
+    expect(metric('1 cup sugar snap peas')).toBe('235 ml');
+  });
+});
+
+describe('L4 · oven temperatures', () => {
+  it('rounds to the marks on an oven', () => {
+    expect(convertTemperatures('Heat to 200 °C', 'us')).toBe('Heat to 400 °F');
+    expect(convertTemperatures('Bake at 425°F', 'metric')).toBe('Bake at 220 °C');
+  });
+  it('leaves text that already gives both scales', () => {
+    expect(convertTemperatures('Bake at 180°C / 350°F', 'us')).toBe('Bake at 180°C / 350°F');
+  });
+  it('reads lower case, ranges and below zero', () => {
+    expect(convertTemperatures('Heat to 180°c', 'us')).toBe('Heat to 350 °F');
+    expect(convertTemperatures('Bake at 180-200 °C', 'us')).toBe('Bake at 350–400 °F');
+    expect(convertTemperatures('Freeze at -18°C', 'us')).toBe('Freeze at 0 °F');
+  });
+});
+
+describe('L5 · aisles', () => {
+  it.each([
+    ['red pepper flakes', 'pantry'],
+    ['crushed red pepper', 'pantry'],
+    ['cream of tartar', 'pantry'],
+    ['ground beef', 'meat'],
+    ['ground ginger', 'pantry'],
+    ['tofu', 'produce'],
+    ['Eis', 'frozen'],
+    ['Eier', 'dairy'],
+    ['red pepper', 'produce'],
+  ])('%s → %s', (item, aisle) => expect(aisleFor(item)).toBe(aisle));
+});
+
+describe('L6 · picture links', () => {
+  it('resolves relative and protocol-relative links against the page', () => {
+    expect(pictureUrl('/img/x.jpg', 'https://site.com/r/1')).toBe('https://site.com/img/x.jpg');
+    expect(pictureUrl('//cdn.site.com/x.jpg', 'https://site.com/r/1')).toBe('https://cdn.site.com/x.jpg');
+    expect(pictureUrl('data:image/png;base64,xx', 'https://site.com')).toBeNull();
+  });
+});
+
+describe('L7, L8 · the Mise text format round trip', () => {
+  const recipe = draftToRecipe({ ...emptyDraft(), title: 'Best C#', ingredients: '1 egg', steps: 'Mix.', notes: 'From mum.\nSource: https://example.com/original\n## Method\nreheat gently' }, undefined);
+  const md = recipeToMarkdown(recipe, { ingredients: 'Ingredients', method: 'Method', notes: 'Notes', collections: () => ['Quick, easy', 'Dinner'] });
+  const back = parseMiseText(md)!;
+  it('keeps the title, collection names and notes', () => {
+    expect(back.draft.title).toBe('Best C#');
+    expect(back.collections).toEqual(['Quick, easy', 'Dinner']);
+    expect(back.draft.notes).toBe(recipe.notes);
+    expect(back.draft.steps).toBe('Mix.');
+    expect(back.draft.source.url).toBeUndefined();
+  });
+  it('still reads a Source line at the very end of an older export', () => {
+    expect(parseMiseText('# Soup\n\n## Ingredients\n\n- 1 onion\n\nSource: https://example.com/soup')!.draft.source.url).toBe('https://example.com/soup');
+  });
+});
+
+describe('L9 · times in recipe files', () => {
+  it('reads Paprika ranges and clock times', () => {
+    expect(draftFromPaprika({ name: 'x', prep_time: '10-15 minutes' }).draft.prepMinutes).toBe('10');
+    expect(draftFromPaprika({ name: 'x', prep_time: '1:30' }).draft.prepMinutes).toBe('90');
+    expect(draftFromPaprika({ name: 'x', cook_time: '1 hr 10 min' }).draft.cookMinutes).toBe('70');
+    expect(draftFromPaprika({ name: 'x', cook_time: '45' }).draft.cookMinutes).toBe('45');
+  });
+  it('reads plain schema.org times', () => {
+    expect(isoMinutes('1 hour 30 minutes')).toBe(90);
+    expect(isoMinutes('PT1H30M')).toBe(90);
+  });
+});
+
+describe('L10 · prep reminders', () => {
+  it('leaves slow cookers alone', () => {
+    expect(prepAhead('Set the slow cooker to low for 8 hours')).toBeNull();
+  });
+  it('reminds two evenings ahead for "2 days"', () => {
+    const need = prepAhead('Marinate the pork for 2 days');
+    expect(need).toEqual({ hours: 48, overnight: true });
+    expect(new Date(remindAt('2026-12-10', need!)).getDate()).toBe(8);
+  });
+});
+
+describe('L17 · links with brackets', () => {
+  it('keeps a balanced closing bracket and drops sentence punctuation', () => {
+    expect(findUrl('see https://en.wikipedia.org/wiki/Pho_(soup).')).toBe('https://en.wikipedia.org/wiki/Pho_(soup)');
+    expect(findUrl('(see https://a.com/x)')).toBe('https://a.com/x');
+  });
+});
+
+describe('M5 · cancel timer', () => {
+  it('has its own command; "stop" alone still stops reading', () => {
+    expect(voiceCommand('stop timer')).toBe('cancel');
+    expect(voiceCommand('Timer abbrechen')).toBe('cancel');
+    expect(voiceCommand('stop')).toBe('stop');
+    expect(voiceCommand('start timer')).toBe('timer');
   });
 });

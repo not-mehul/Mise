@@ -42,6 +42,11 @@ const HOURS = new RegExp(
 const AHEAD =
   /\b(?:at least|soak|marinate|marinade|brine|chill|refrigerate|fridge|rest|prove|proof|rise|cure|steep|infuse|set|freeze|ahead|in advance)\w*/i;
 
+/** "2 days", "for three days": days count in hours, and always mean starting the day before. */
+const DAYS = new RegExp(`${NUMBER}\\s*(?:days?|días?|jours?|tage?n?)\\b`, "i");
+/** Long, hands-off cooking in an appliance is the cooking itself, not something to start ahead. */
+const APPLIANCE = /\b(?:slow cooker|crock[- ]?pot|pressure cooker|instant pot|olla lenta|mijoteuse|schongarer)\b/i;
+
 const num = (s: string | undefined) =>
   s ? (WORDS[s.toLowerCase()] ?? Number(s.replace(",", "."))) : NaN;
 
@@ -50,7 +55,9 @@ export function prepAhead(
   text: string,
 ): { hours: number; overnight: boolean } | null {
   if (OVERNIGHT.test(text)) return { hours: 12, overnight: true };
-  if (!AHEAD.test(text)) return null;
+  if (!AHEAD.test(text) || APPLIANCE.test(text)) return null;
+  const days = DAYS.exec(text);
+  if (days && num(days[1]) > 0) return { hours: num(days[1]) * 24, overnight: true };
   let hours = 0;
   for (const m of text.matchAll(HOURS)) {
     const first = num(m[1]);
@@ -97,11 +104,12 @@ export function remindAt(
   need: { hours: number; overnight: boolean },
 ): number {
   const day = dayDate(date);
+  // Overnight: the evening before; "2 days": the evening two days before.
   if (need.overnight)
     return new Date(
       day.getFullYear(),
       day.getMonth(),
-      day.getDate() - 1,
+      day.getDate() - Math.max(1, Math.round(need.hours / 24)),
       EVENING_HOUR,
     ).getTime();
   const at = new Date(

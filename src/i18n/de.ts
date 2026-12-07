@@ -364,7 +364,7 @@ const de: Messages = {
   'cook.handsFree': 'Freihändig: hört auf „weiter“, „zurück“, „wiederholen“, „Timer“',
   'cook.handsFreeRefused': 'Mise kann das Mikrofon nicht nutzen, daher ist freihändig aus.',
   'settings.handsFree': 'Freihändig kochen',
-  'settings.handsFreeHint': "Sag beim Kochen „weiter“, „zurück“, „nochmal“, „Timer“ oder „stopp“.",
+  'settings.handsFreeHint': "Sag beim Kochen „weiter“, „zurück“, „nochmal“, „Timer“, „Timer abbrechen“ oder „stopp“.",
 
   'egg.found': 'Osterei gefunden: {found} von {total}.',
   'egg.konami': 'Kekse für die ganze Küche.',

@@ -27,7 +27,8 @@ export function recipeToMarkdown(r: Recipe, l: MarkdownLabels): string {
     ['Cook', r.cookMinutes ? formatMinutes(r.cookMinutes) : null],
     ['Total', r.totalMinutes ? formatMinutes(r.totalMinutes) : null],
     ['Tags', r.tags.join(', ')],
-    ['Collections', l.collections?.(r).join(', ')],
+    // A name with a comma in it is quoted, so it reads back as one collection.
+    ['Collections', l.collections?.(r).map((n) => (n.includes(',') ? `"${n.replace(/"/g, "'")}"` : n)).join(', ')],
     ['Source', r.source.url],
     ['Author', r.source.author],
     ['Calories', r.nutrition.calories],
@@ -55,6 +56,7 @@ export function recipeToMarkdown(r: Recipe, l: MarkdownLabels): string {
     });
     out.push('');
   }
-  if (r.notes) out.push(`## ${l.notes}`, '', r.notes, '');
+  // A notes line that looks like a heading is escaped, so it stays in the notes when pasted back.
+  if (r.notes) out.push(`## ${l.notes}`, '', r.notes.replace(/^(\s*)#/gm, '$1\\#'), '');
   return out.join('\n').trimEnd() + '\n';
 }

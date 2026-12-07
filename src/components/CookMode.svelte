@@ -155,6 +155,13 @@
         if (list.length) void speak(list.join(', '), locale());
         break;
       }
+      case 'cancel': {
+        // This step's timer, or else the one this recipe started last.
+        const mine = timers.list.filter((tm) => tm.recipeId === recipe.id);
+        const target = mine.find((tm) => tm.stepId === step?.id) ?? mine.at(-1);
+        if (target) void timers.stop(target.id);
+        break;
+      }
       case 'stop':
         stopSpeaking();
         break;
