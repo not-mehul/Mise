@@ -63,6 +63,12 @@ class Plan {
     await this.patch(ids, (e) => ({ ...e, listed: true }));
   }
 
+  /** Drops entries whose recipe isn't in the library any more. */
+  async dropOrphans(has: (recipeId: string) => boolean): Promise<void> {
+    const ids = this.list.filter((e) => !has(e.recipeId)).map((e) => e.id);
+    if (ids.length) await this.remove(ids);
+  }
+
   /** Drops entries for a recipe that was deleted. */
   async forgetRecipe(recipeId: string): Promise<void> {
     const ids = this.list.filter((e) => e.recipeId === recipeId).map((e) => e.id);

@@ -4,7 +4,9 @@
 // so it rings like an alarm clock even if Mise is closed.
 // ============================================================
 
+import { cookPages, resumePlace } from '../domain/cook';
 import { newId } from '../domain/ingredient';
+import { loadPlace } from './cookPlace';
 import { extendTimer, normaliseTimers, notifyIdFor, pauseTimer, resumeTimer, startTimer, timeLeft, type Timer, type TimerInput } from '../domain/timers';
 import { formatDuration } from '../domain/steps';
 import { t } from '../i18n/index.svelte';
@@ -75,7 +77,9 @@ class Timers {
     const timer = this.list.find((tm) => tm.notifyId === alarm.id);
     this.hush(timer?.id);
     const recipe = library.get(alarm.recipeId);
-    if (recipe) ui.cookAt(recipe.id, recipe.servings ?? 1, alarm.stepId || timer?.stepId);
+    // Back at the servings it was being cooked for.
+    const place = recipe ? resumePlace(loadPlace(), recipe.id, cookPages(recipe).length) : null;
+    if (recipe) ui.cookAt(recipe.id, place?.servings ?? recipe.servings ?? 1, alarm.stepId || timer?.stepId);
   }
 
   async toggle(id: string): Promise<void> {

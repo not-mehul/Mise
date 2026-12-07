@@ -17,6 +17,8 @@
          Android 13 and later without sending you to the "Alarms & reminders"
          screen, because timers are what cooking mode is for. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- A restart clears alarms: TimerBootReceiver sets running timers again. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- Auto Backup (Google account) copies the recipe library, which lives
@@ -114,6 +116,16 @@
         <receiver
             android:name=".TimerAlarmReceiver"
             android:exported="false" />
+
+        <!-- Sets running timers again after a restart or an update (TimerBootReceiver). -->
+        <receiver
+            android:name=".TimerBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

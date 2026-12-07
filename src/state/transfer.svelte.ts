@@ -5,7 +5,8 @@
 
 import type { Photo } from '../data/db';
 import { t } from '../i18n/index.svelte';
-import { BACKUP_PREFIX, backupsToPrune, isBackupDue, type BackupData, type BackupExtras } from '../lib/backup';
+import type { BackupData, BackupExtras } from '../lib/backup';
+import { BACKUP_PREFIX, backupsToPrune, isBackupDue } from '../lib/backupSchedule';
 import { recipeToMarkdown, type MarkdownLabels } from '../lib/markdown';
 import type { Recipe } from '../domain/recipe';
 import { datedName, deleteOutput, isNative, listOutputs, saveFile, shareFile, type OutputFile } from '../platform/output';

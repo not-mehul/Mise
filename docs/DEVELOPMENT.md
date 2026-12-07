@@ -43,6 +43,22 @@ switch work; the line as written is always kept. Durations in steps become
 timers. Lines the parser can't place are shown under *Unsorted* on the review
 screen, and nothing is saved until you press *Save recipe*.
 
+## Sync through a folder
+
+Sync (`src/state/sync.svelte.ts`, `FolderSyncPlugin.java`) keeps two kinds of
+file in the folder the person picks: `mise-sync.zip`, a backup of everything
+but the photos, and one `mise-photo-<id>.jpg` (and `.thumb.jpg`) per photo,
+written once, since a photo never changes under its id. On launch and on
+return Mise reads the zip if it changed, fetches the photo files it lacks for
+the recipes it takes, merges (the newest copy of each recipe, grocery item and
+plan entry wins; deletions, including collections, stay deleted), and writes
+its own copy back only if something changed. A failed sync is shown in
+Settings until one succeeds.
+
+Mise 1.0.3 and earlier put the photos inside the zip. A newer Mise still reads
+such a zip; an older one reads the new zip but doesn't get the photos of
+recipes added or changed on a newer phone.
+
 ## Links from the other apps
 
 Mise answers the scheme every app in the suite shares (`src/platform/links.ts`,

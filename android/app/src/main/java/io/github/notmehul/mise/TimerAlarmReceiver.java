@@ -22,9 +22,12 @@ public class TimerAlarmReceiver extends BroadcastReceiver {
         int id = intent.getIntExtra(TimerAlarmPlugin.EXTRA_ID, 0);
         if (ACTION_STOP.equals(intent.getAction())) {
             TimerAlarmPlugin.manager(context).cancel(id);
+            TimerAlarmPlugin.forget(context, id);
             return;
         }
         if (!ACTION_RING.equals(intent.getAction())) return;
+        // It is ringing: a restart from here on needn't set it again.
+        TimerAlarmPlugin.forget(context, id);
         // The channel normally exists already; this covers a timer set before an update.
         TimerAlarmPlugin.ensureChannel(context, "Timers", "");
 

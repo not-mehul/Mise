@@ -4,7 +4,7 @@
   import Icon from './ui/Icon.svelte';
   // The week planner: what you'll cook on each of the next seven days, and the
   // whole week's ingredients to the grocery list in one go.
-  import { byDay, dayDate, planDays, type PlanEntry } from '../domain/plan';
+  import { byDay, dayDate, isoDay, planDays, type PlanEntry } from '../domain/plan';
   import { prepNeeds } from '../domain/prep';
   import { matchesSearch } from '../domain/recipe';
   import { locale, t } from '../i18n/index.svelte';
@@ -16,12 +16,23 @@
   import Sheet from './ui/Sheet.svelte';
 
   let week = $state(0);
-  const start = $derived.by(() => {
-    const d = new Date();
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + week * 7);
+  // The day turns over at midnight with the tab left open, and on coming back to the app.
+  let now = $state(new Date());
+  $effect(() => {
+    const check = () => {
+      const d = new Date();
+      if (isoDay(d) !== isoDay(now)) now = d;
+    };
+    const id = setInterval(check, 60_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', check);
+    };
   });
+  const start = $derived(new Date(now.getFullYear(), now.getMonth(), now.getDate() + week * 7));
   const days = $derived(planDays(start, 7));
-  const today = planDays(new Date(), 1)[0]!;
+  const today = $derived(isoDay(now));
   const sections = $derived(byDay(plan.list, days));
   const inWeek = $derived(plan.list.filter((e) => days.includes(e.date) && library.get(e.recipeId)));
   const toList = $derived(inWeek.filter((e) => !e.listed && e.date >= today));

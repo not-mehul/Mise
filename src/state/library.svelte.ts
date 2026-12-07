@@ -191,6 +191,19 @@ class Library {
     return url;
   }
 
+  /**
+   * Deletes stored photos no recipe uses: left behind when the app was closed while an undo
+   * toast was up, or when a merge replaced a recipe's photos. Run at launch, before anything
+   * can be imported, and only once the library has loaded (an empty list would mean every photo).
+   */
+  async sweepPhotos(): Promise<number> {
+    if (this.status !== 'ready') return 0;
+    const used = new Set(this.recipes.flatMap((r) => r.photoIds));
+    const unused = (await db.photos.toCollection().primaryKeys()).filter((id) => !used.has(id));
+    if (unused.length) await db.photos.bulkDelete(unused);
+    return unused.length;
+  }
+
   async photo(id: string): Promise<Photo | undefined> {
     return db.photos.get(id).catch(() => undefined);
   }

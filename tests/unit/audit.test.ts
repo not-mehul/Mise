@@ -353,3 +353,34 @@ describe('M6, L11 · two phones converge', () => {
     expect(library.get(r.id)!.collectionIds).toEqual([mine.id]);
   });
 });
+
+describe('L14 · tidying at launch', () => {
+  beforeEach(async () => {
+    await db.delete();
+    await db.open();
+    await tombstones.init();
+    await Promise.all([library.init(), plan.init()]);
+  });
+
+  it('deletes photos and planned meals nothing points to', async () => {
+    const blob = new Blob([new Uint8Array([1])]);
+    const kept = await library.addPhoto(blob, blob);
+    const stray = await library.addPhoto(blob, blob);
+    const r = await library.save({ ...emptyDraft(), title: 'Soup', ingredients: 'x', steps: 'y', photoIds: [kept] });
+    await plan.add(r.id, '2026-12-08', null);
+    await plan.add('gone', '2026-12-08', null);
+    expect(await library.sweepPhotos()).toBe(1);
+    expect(await library.photo(stray)).toBeUndefined();
+    expect(await library.photo(kept)).toBeTruthy();
+    await plan.dropOrphans((id) => !!library.get(id));
+    expect(plan.list.map((e) => e.recipeId)).toEqual([r.id]);
+  });
+
+  it('touches nothing when the library failed to load', async () => {
+    const blob = new Blob([new Uint8Array([1])]);
+    const id = await library.addPhoto(blob, blob);
+    library.status = 'failed';
+    expect(await library.sweepPhotos()).toBe(0);
+    expect(await library.photo(id)).toBeTruthy();
+  });
+});
