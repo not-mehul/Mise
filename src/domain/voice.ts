@@ -8,7 +8,7 @@
 export type VoiceCommand = 'next' | 'back' | 'repeat' | 'timer' | 'ingredients' | 'stop';
 
 const WORDS: [VoiceCommand, string[]][] = [
-  ['next', ['next', 'next step', 'continue', 'forward', 'siguiente', 'adelante', 'próximo', 'suivant', 'suivante', 'étape suivante', 'weiter', 'nächster', 'nächster schritt', 'nächste']],
+  ['next', ['next', 'next step', 'continue', 'forward', 'siguiente', 'siguiente paso', 'paso siguiente', 'adelante', 'próximo', 'suivant', 'suivante', 'étape suivante', 'weiter', 'nächster', 'nächster schritt', 'nächste']],
   ['back', ['back', 'go back', 'previous', 'atrás', 'anterior', 'volver', 'retour', 'précédent', 'précédente', 'zurück', 'vorher', 'vorheriger']],
   ['repeat', ['repeat', 'again', 'say again', 'read', 'read it', 'repite', 'repetir', 'otra vez', 'lee', 'répète', 'répéter', 'encore', 'lis', 'wiederholen', 'nochmal', 'noch mal', 'vorlesen']],
   ['timer', ['timer', 'start timer', 'start the timer', 'temporizador', 'cronómetro', 'empieza', 'minuteur', 'lance le minuteur', 'chrono', 'timer starten', 'wecker', 'starten']],
@@ -30,9 +30,9 @@ export function voiceCommand(heard: string | string[]): VoiceCommand | null {
     const said = clean(raw);
     if (!said || said.split(' ').length > 4) continue;
     for (const [command, words] of WORDS) if (words.includes(said)) return command;
-    // "next one", "okay next": the last word on its own.
-    const last = said.split(' ').at(-1)!;
-    for (const [command, words] of WORDS) if (words.includes(last)) return command;
+    // "next one", "stop timer": the first word, then the last ("go to next").
+    const parts = said.split(' ');
+    for (const word of [parts[0]!, parts.at(-1)!]) for (const [command, words] of WORDS) if (words.includes(word)) return command;
   }
   return null;
 }

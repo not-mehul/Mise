@@ -181,6 +181,7 @@ export function showIngredient(ing: Ingredient, factor: number, mode: UnitMode, 
       unitText = unitLabel(c.unit, max ?? qty);
     }
   }
+  if (unit && unitText === ing.unitText && [unit.short, unit.plural, unit.id].includes(unitText?.toLowerCase().replace(/\.$/, '') ?? '')) unitText = unitLabel(unit, max ?? qty);
   const style = unit?.style ?? 'fraction';
   const n = formatQuantity(qty, style, locale);
   const range = max !== null ? `${n}–${formatQuantity(max, style, locale)}` : n;
@@ -194,7 +195,7 @@ export function showIngredient(ing: Ingredient, factor: number, mode: UnitMode, 
 export function singular(word: string): string {
   if (word.length <= 3) return word;
   if (word.endsWith('ies') && word.length > 4) return `${word.slice(0, -3)}y`;
-  if (/(?:ea|oa|i)ves$/.test(word)) return `${word.slice(0, -3)}f`;
+  if (/(?:lea|loa|kni|hal|shel|thie|wol|scar)ves$/.test(word)) return `${word.slice(0, -3)}f`;
   if (word.endsWith('oes')) return word.slice(0, -2);
   if (/(?:ss|sh|ch|x)es$/.test(word)) return word.slice(0, -2);
   if (word.endsWith('s') && !/(?:ss|us|is)$/.test(word)) return word.slice(0, -1);

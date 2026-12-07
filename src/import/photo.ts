@@ -60,13 +60,18 @@ export function orderBlocks(blocks: TextBlock[], pageWidth?: number): TextBlock[
  * next line starting in lower case) is joined to the next, so wrapped
  * steps come back as one step.
  */
+const RUNS_ON = /\b(?:a|an|the|and|or|of|to|into|onto|with|until|for|in|on|at|from|over|then|y|de|la|el|et|le|les|du|und|mit|bis|in|auf)$/i;
+
 function blockText(lines: string[]): string {
   const out: string[] = [];
+  const longest = Math.max(0, ...lines.map((l) => l.trim().length));
   for (const raw of lines) {
     const line = raw.trim();
     if (!line) continue;
     const prev = out[out.length - 1];
-    if (prev !== undefined && !/[.:!?;)]$/.test(prev) && /^\p{Ll}/u.test(line)) out[out.length - 1] = `${prev} ${line}`;
+    // A wrapped line fills most of the block's width or stops mid-phrase; "2 eggs" above "salt and pepper" does neither.
+    const wrapped = prev !== undefined && (RUNS_ON.test(prev) || (prev.length >= 28 && prev.length >= longest * 0.75));
+    if (prev !== undefined && wrapped && !/[.:!?;)]$/.test(prev) && /^\p{Ll}/u.test(line)) out[out.length - 1] = `${prev} ${line}`;
     else out.push(line);
   }
   return out.join('\n');

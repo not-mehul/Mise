@@ -100,14 +100,16 @@ class Library {
     const recipe = this.get(id);
     if (!recipe) return { undo: async () => {}, forget: async () => {} };
     await db.recipes.delete(id);
+    // Recorded now, not when the toast goes: the app may be closed, or a sync run, before then.
+    await tombstones.add([id]);
     this.recipes = this.recipes.filter((r) => r.id !== id);
     return {
       undo: async () => {
+        await tombstones.drop([id]);
         await db.recipes.put(recipe);
         this.recipes = [...this.recipes, recipe].sort(byNewest);
       },
       forget: async () => {
-        await tombstones.add([id]);
         for (const id of recipe.photoIds) if (!this.recipes.some((r) => r.photoIds.includes(id))) await this.dropPhoto(id);
       },
     };

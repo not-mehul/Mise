@@ -52,7 +52,8 @@ class SyncState {
       }
       const { modified } = await this.io.write({ uri: folder.uri, file: SYNC_FILE, data: bytesToBase64(await backupBytes()) });
       this.seen = modified || undefined;
-      settings.update({ lastSyncAt: new Date().toISOString() });
+      // Only a run that read the other phones' copy counts as synced; leaving Mise only writes.
+      if (read) settings.update({ lastSyncAt: new Date().toISOString() });
       return 'synced';
     } catch (err) {
       console.error('Sync failed:', err);

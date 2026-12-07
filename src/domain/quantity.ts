@@ -11,7 +11,7 @@ const VULGAR: Record<string, number> = {
 const VULGAR_CLASS = Object.keys(VULGAR).join('');
 
 // One number: "1 1/2", "1½", "1 ½", "3/4", "½", "1.5", "1,5", "12".
-const NUMBER = `(?:\\d+\\s*[${VULGAR_CLASS}]|\\d+\\s+\\d+\\s*[/⁄]\\s*\\d+|\\d+\\s*[/⁄]\\s*\\d+|[${VULGAR_CLASS}]|\\d+(?:[.,]\\d+)?)`;
+const NUMBER = `(?:\\d+-\\d+\\s*[/⁄]\\s*\\d+|\\d+\\s*[${VULGAR_CLASS}]|\\d+\\s+\\d+\\s*[/⁄]\\s*\\d+|\\d+\\s*[/⁄]\\s*\\d+|[${VULGAR_CLASS}]|\\d+(?:[.,]\\d+)?)`;
 const RANGE_SEP = `\\s*(?:-|–|—|to|a|à|bis)\\s*`;
 const LEADING = new RegExp(`^(${NUMBER})(?:${RANGE_SEP}(${NUMBER}))?(?![\\d/])`, 'i');
 
@@ -21,7 +21,7 @@ export function parseNumber(token: string): number | null {
   let m = /^(\d+)\s*([^\d\s./,])$/.exec(t);
   if (m && VULGAR[m[2]!] !== undefined) return Number(m[1]) + VULGAR[m[2]!]!;
   if (VULGAR[t] !== undefined) return VULGAR[t]!;
-  m = /^(\d+)\s+(\d+)\s*\/\s*(\d+)$/.exec(t);
+  m = /^(\d+)(?:\s+|-)(\d+)\s*\/\s*(\d+)$/.exec(t);
   if (m) return Number(m[3]) ? Number(m[1]) + Number(m[2]) / Number(m[3]) : null;
   m = /^(\d+)\s*\/\s*(\d+)$/.exec(t);
   if (m) return Number(m[2]) ? Number(m[1]) / Number(m[2]) : null;
