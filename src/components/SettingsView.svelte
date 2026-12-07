@@ -247,6 +247,13 @@
       {#if settings.current.syncFolder}
         <p class="t-body-small">{t('sync.folder', { name: settings.current.syncFolder.name || t('sync.unnamed') })}</p>
         <p class="t-hint">{t('sync.last', { when: settings.current.lastSyncAt ? relativeTime(settings.current.lastSyncAt) : t('data.never') })}</p>
+        {#if settings.current.syncFailedAt}
+          <!-- Automatic syncs fail quietly; this says so until one succeeds. -->
+          <div class="notice" id="syncFailedNotice" role="status">
+            <p class="notice-title">{t('sync.lastFailed', { when: relativeTime(settings.current.syncFailedAt) })}</p>
+            <p class="notice-detail">{t('sync.lastFailedHint')}</p>
+          </div>
+        {/if}
         <div class="data-actions">
           <button type="button" class="btn btn-secondary" id="btnSyncNow" disabled={sync.busy} onclick={() => syncing(() => sync.now())}>{t('sync.now')}</button>
           <button type="button" class="btn btn-muted" disabled={sync.busy} onclick={() => syncing(() => sync.choose())}>{t('sync.change')}</button>

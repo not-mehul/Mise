@@ -57,6 +57,22 @@ export async function backupBytes(now = new Date()): Promise<Uint8Array> {
   return buildBackupZip(library.recipes, library.collections, photos, now, $state.snapshot(extras()) as BackupExtras);
 }
 
+/**
+ * This phone's copy for the sync folder: the data without photos (each photo is a file of its
+ * own there). `key` is the same while nothing changes, so an unchanged copy isn't written again.
+ */
+export async function syncCopy(): Promise<{ key: string; photoIds: string[]; bytes: () => Promise<Uint8Array> }> {
+  const { buildJson, zipBackup } = await backupLib();
+  const data = $state.snapshot(extras()) as BackupExtras;
+  const recipes = $state.snapshot(library.recipes) as Recipe[];
+  const collections = library.collections;
+  return {
+    key: buildJson(recipes, collections, new Date(0), data),
+    photoIds: [...new Set(recipes.flatMap((r) => r.photoIds))],
+    bytes: () => zipBackup(buildJson(recipes, collections, new Date(), data)),
+  };
+}
+
 async function backupFile(now = new Date()): Promise<OutputFile> {
   return { name: datedName(BACKUP_PREFIX, 'zip', now, true), data: await backupBytes(now), mime: 'application/zip' };
 }

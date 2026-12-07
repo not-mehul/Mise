@@ -42,13 +42,19 @@ export function buildJson(recipes: Recipe[], collections: Collection[], now = ne
     delete settings.lastBackupAt;
     delete settings.lastSyncAt;
     delete settings.syncFolder;
+    delete settings.syncFailedAt;
     out.settings = settings;
   }
   return JSON.stringify(out, null, 2);
 }
 
 export async function buildBackupZip(recipes: Recipe[], collections: Collection[], photos: Photo[], now = new Date(), extras: BackupExtras = {}): Promise<Uint8Array> {
-  const files: AsyncZippable = { 'mise.json': strToU8(buildJson(recipes, collections, now, extras)) };
+  return zipBackup(buildJson(recipes, collections, now, extras), photos);
+}
+
+/** A backup's mise.json, and any photos, as zip bytes. */
+export async function zipBackup(json: string, photos: Photo[] = []): Promise<Uint8Array> {
+  const files: AsyncZippable = { 'mise.json': strToU8(json) };
   for (const p of photos) {
     files[`photos/${p.id}.jpg`] = new Uint8Array(await p.full.arrayBuffer());
     files[`photos/${p.id}.thumb.jpg`] = new Uint8Array(await p.thumb.arrayBuffer());
@@ -92,7 +98,11 @@ function unzipped(bytes: Uint8Array): Promise<Unzipped> {
   return new Promise((resolve, reject) => unzip(bytes, (err, files) => (err ? reject(err) : resolve(files))));
 }
 
-export async function parseBackup(bytes: Uint8Array): Promise<BackupData> {
+/**
+ * Reads a backup. A photo missing from the zip is dropped from its recipe, unless `keepMissing`
+ * (a synced copy, whose photos sit beside it in the folder, each in a file of its own).
+ */
+export async function parseBackup(bytes: Uint8Array, { keepMissing = false }: { keepMissing?: boolean } = {}): Promise<BackupData> {
   if (!isZip(bytes)) return { ...readJson(new TextDecoder().decode(bytes)), photos: new Map() };
   const files = await unzipped(bytes);
   const json = files['mise.json'];
@@ -103,7 +113,7 @@ export async function parseBackup(bytes: Uint8Array): Promise<BackupData> {
     // Photos missing from the zip are dropped from the recipe rather than left dangling.
     r.photoIds = r.photoIds.filter((id) => {
       const full = files[`photos/${id}.jpg`];
-      if (!full) return false;
+      if (!full) return keepMissing;
       const thumb = files[`photos/${id}.thumb.jpg`] ?? full;
       photos.set(id, { id, full: new Blob([full as BlobPart], { type: 'image/jpeg' }), thumb: new Blob([thumb as BlobPart], { type: 'image/jpeg' }) });
       return true;
