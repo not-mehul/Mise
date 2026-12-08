@@ -116,7 +116,6 @@ const de: Messages = {
   'editor.save': "Rezept speichern",
   'editor.needsName': "Gib dem Rezept einen Namen.",
   'editor.needsContent': "Füge mindestens eine Zutat oder einen Schritt hinzu.",
-  'editor.saved': "Gespeichert: {title}",
   'editor.saveFailed': "Das Rezept konnte nicht gespeichert werden. Deine anderen Rezepte sind nicht betroffen; versuch es noch einmal.",
   'data.title': "Deine Daten",
   'data.export': "Als Markdown exportieren",
@@ -401,6 +400,9 @@ const de: Messages = {
   'macro.kcal': "kcal",
   'macro.g': "g",
   'recipe.macros': "Pro Portion",
+  'action.more': 'Mehr',
+  'recipe.stepCount': { one: '{count} Schritt', other: '{count} Schritte' },
+  'recipe.collectionsHint': 'Fasse Rezepte in Sammlungen zusammen, etwa „Unter der Woche“ oder „Backen“.',
 };
 
 export default de;

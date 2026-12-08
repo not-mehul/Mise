@@ -63,12 +63,12 @@ test('ticked groceries go into the kitchen, feed "What can I cook?", and cooking
   await saveRecipe(page, RISOTTO);
   await page.locator("#btnAddGroceries").click();
   await page.locator("#btnAddToList").click();
+  await page.locator("#btnBack").click();
   await page.locator("#tabGroceries").click();
   await page.locator('[data-key="arborio rice"] input').check();
   await page.locator('[data-key="onion"] input').check();
 
   await page.locator("#tabRecipes").click();
-  await page.locator("#btnBack").click();
   await page.locator("#btnWhatCanICook").click();
   await expect(page.locator("#kitchenList li")).toHaveText([
     "onion",
@@ -132,6 +132,7 @@ test('ticked groceries go into the kitchen, feed "What can I cook?", and cooking
 
 test("a planned meal shows the steps to start ahead", async ({ page }) => {
   await saveRecipe(page, BEANS);
+  await page.locator("#btnBack").click();
   await page.locator("#tabPlan").click();
   await page
     .getByRole("button", { name: /^Add a recipe to/ })

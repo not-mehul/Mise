@@ -24,7 +24,12 @@ import { autoBackupIfDue, importBytes } from './state/transfer.svelte';
 import { ui } from './state/ui.svelte';
 import { keepWidgetCurrent } from './state/widget.svelte';
 import { keepPrepRemindersCurrent } from './state/prep.svelte';
+import { phone } from './platform/fake/state';
 import './styles/app.css';
+
+// The development and test build's pretend phone (src/platform/fake): there from
+// the first moment, so a test can load it before the app asks it anything.
+if (import.meta.env.MODE === 'harness') phone();
 
 async function start(): Promise<void> {
   // Apply preferences before the first paint; App.svelte keeps them in sync afterwards.

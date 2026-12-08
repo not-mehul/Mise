@@ -116,7 +116,6 @@ const fr: Messages = {
   'editor.save': "Enregistrer la recette",
   'editor.needsName': "Donnez un nom à la recette.",
   'editor.needsContent': "Ajoutez au moins un ingrédient ou une étape.",
-  'editor.saved': "Enregistrée : {title}",
   'editor.saveFailed': "Impossible d’enregistrer la recette. Vos autres recettes ne sont pas touchées ; réessayez.",
   'data.title': "Vos données",
   'data.export': "Exporter en Markdown",
@@ -401,6 +400,9 @@ const fr: Messages = {
   'macro.kcal': "kcal",
   'macro.g': "g",
   'recipe.macros': "Par portion",
+  'action.more': 'Plus',
+  'recipe.stepCount': { one: '{count} étape', other: '{count} étapes' },
+  'recipe.collectionsHint': 'Regroupez vos recettes en collections, comme « En semaine » ou « Pâtisserie ».',
 };
 
 export default fr;

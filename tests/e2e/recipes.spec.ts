@@ -108,7 +108,8 @@ Freezes well.`,
   await expect(page.locator('.ingredient')).toHaveCount(3);
   await expect(page.locator('.steps .timer')).toHaveText(['5 minutes', '1 hour']);
   // The collection didn't exist, so saving made it and filed the recipe in it.
-  await expect(page.locator('.collections .chip', { hasText: 'Weeknights' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.chip-collection', { hasText: 'Weeknights' })).toBeVisible();
+  await expect(page.locator('#btnCollections')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Example Kitchen').first()).toBeVisible();
 });
 
@@ -143,9 +144,12 @@ test('writes a recipe by hand and asks for what is missing', async ({ page }) =>
 test('searches, files into collections, and deletes with undo', async ({ page }) => {
   await pasteRecipe(page, 'Lentil soup\nIngredients\n200 g red lentils\n1 onion\nMethod\nSimmer everything for 25 minutes.');
   await page.locator('#btnSaveRecipe').click();
+  await page.locator('#btnCollections').click();
   await page.locator('#newCollection').fill('Weeknights');
   await page.locator('#newCollection').press('Enter');
-  await expect(page.locator('.collections .chip')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.collections input')).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.chip-collection', { hasText: 'Weeknights' })).toBeVisible();
   await page.locator('#btnBack').click();
 
   await pasteRecipe(page, 'Banana bread\nIngredients\n3 bananas\n250 g flour\nMethod\nBake for 1 hour.');
@@ -162,6 +166,7 @@ test('searches, files into collections, and deletes with undo', async ({ page })
   await page.getByRole('radio', { name: 'All' }).click();
 
   await page.locator('#recipeList').getByText('Banana bread').click();
+  await page.locator('#btnMore').click();
   await page.locator('#btnDelete').click();
   await expect(page.locator('#recipeList li')).toHaveCount(1);
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -178,6 +183,7 @@ async function savedBackup(page: Page) {
 test('exports a backup and imports it again', async ({ page }) => {
   await pasteRecipe(page, 'Flatbread\nIngredients\n250 g flour\n150 ml water\nMethod\nKnead for 5 minutes.');
   await page.locator('#btnSaveRecipe').click();
+  await page.locator('#btnBack').click();
   await page.locator('#tabSettings').click();
   await page.locator('#btnBackup').click();
   const file = await savedBackup(page);
@@ -199,6 +205,7 @@ test('exports a backup and imports it again', async ({ page }) => {
 test('restoring with Replace leaves only what the backup has', async ({ page }) => {
   await pasteRecipe(page, 'Flatbread\nIngredients\n250 g flour\n150 ml water\nMethod\nKnead for 5 minutes.');
   await page.locator('#btnSaveRecipe').click();
+  await page.locator('#btnBack').click();
   await page.locator('#tabSettings').click();
   await page.locator('#btnBackup').click();
   const file = await savedBackup(page);
@@ -207,6 +214,7 @@ test('restoring with Replace leaves only what the backup has', async ({ page }) 
 
   await pasteRecipe(page, 'Soda bread\nIngredients\n500 g flour\nMethod\nBake for 40 minutes.');
   await page.locator('#btnSaveRecipe').click();
+  await page.locator('#btnBack').click();
   await page.locator('#tabSettings').click();
   await page.locator('#importFile').setInputFiles(file);
   const preview = page.locator('dialog[open]', { hasText: 'Restore this backup?' });
@@ -231,6 +239,7 @@ test('types ingredients as amount and name, with macros per serving', async ({ p
   await page.locator('[id^="ingName"]').last().fill('0% fat yoghurt');
   await page.locator('#ingModeText').click();
   await expect(page.locator('#editIngredients')).toHaveValue('200 g Basmati rice, rinsed\n0% fat yoghurt');
+  await page.locator('.more-fields summary').click();
   await page.locator('#editMacro-calories').fill('450');
   await page.locator('#editMacro-protein').fill('32');
   await page.locator('#btnSaveRecipe').click();

@@ -120,7 +120,6 @@ const en = {
   'editor.save': 'Save recipe',
   'editor.needsName': 'Give the recipe a name.',
   'editor.needsContent': 'Add at least one ingredient or step.',
-  'editor.saved': 'Saved {title}',
   'editor.saveFailed': 'Couldn’t save the recipe. Your other recipes are unaffected; try again.',
 
   'data.title': 'Your data',
@@ -407,6 +406,9 @@ const en = {
   'macro.kcal': "kcal",
   'macro.g': "g",
   'recipe.macros': "Per serving",
+  'action.more': 'More',
+  'recipe.stepCount': { one: '{count} step', other: '{count} steps' },
+  'recipe.collectionsHint': 'Group recipes into collections, like “Weeknights” or “Baking”.',
 } as const;
 
 export default en;

@@ -44,9 +44,11 @@ test('timers, plural ingredients and scaled units read right in cooking mode', a
 test('a deleted recipe takes its planned meals along, and Undo brings both back', async ({ page }) => {
   await page.locator('#btnPlan').click();
   await page.locator('#planDays button').first().click();
+  await page.locator('#btnBack').click();
   await page.locator('#tabPlan').click();
   await expect(page.locator('.entry')).toHaveCount(1);
   await page.locator('.entry-title').click();
+  await page.locator('#btnMore').click();
   await page.locator('#btnDelete').click();
   await expect(page.getByText('Deleted Slow roast')).toBeVisible();
   await page.locator('#tabPlan').click();
@@ -56,6 +58,7 @@ test('a deleted recipe takes its planned meals along, and Undo brings both back'
 });
 
 test('a recipe deleted just before the app closes stays deleted', async ({ page }) => {
+  await page.locator('#btnMore').click();
   await page.locator('#btnDelete').click();
   // The undo toast is up, then the app is closed.
   await expect(page.getByText('Deleted Slow roast')).toBeVisible();

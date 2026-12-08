@@ -40,7 +40,7 @@ test('imports a recipe page, then offers the saved one for the same link', async
   await openLink(page, PAGE);
 
   // The review screen, with nothing saved yet.
-  await expect(page.locator('#recipeEditor h2')).toHaveText('Check the recipe');
+  await expect(page.locator('#recipeEditor h1')).toHaveText('Check the recipe');
   await expect(page.locator('#editTitle')).toHaveValue('Lemon pasta');
   await page.locator('#ingModeText').click();
   await expect(page.locator('#editIngredients')).toHaveValue('200 g spaghetti\n1 lemon\n30 g parmesan');
@@ -51,7 +51,7 @@ test('imports a recipe page, then offers the saved one for the same link', async
   await expect(page.locator('.source a')).toHaveText('Ana Ruiz');
 
   // The same page again, with different tracking: Mise offers the saved recipe.
-  await page.locator('#tabRecipes').click();
+  await page.locator('#btnBack').click();
   await openLink(page, 'https://recipes.example/lemon-pasta/');
   await expect(page.locator('#savedNotice')).toContainText('You already saved Lemon pasta from this link.');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -91,6 +91,7 @@ test('says when a page cannot be opened, and keeps the link', async ({ page }) =
 
 test('reads a recipe from photos of a cookbook page', async ({ page }) => {
   // What the phone's text recogniser "reads" in each photo (src/platform/fake).
+  await page.waitForFunction(() => !!window.__mise);
   await page.evaluate(() => {
     window.__mise!.ocr = [['Lemon posset', 'Serves 4', 'Ingredients', '600 ml double cream', '150 g caster sugar', '2 lemons', 'Method', 'Boil the cream and sugar for 3 minutes.', 'Stir in the lemon juice and chill.']];
   });

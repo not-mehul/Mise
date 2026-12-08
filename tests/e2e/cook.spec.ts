@@ -128,13 +128,14 @@ test('closing keeps your place, and swiping or tapping the edges moves', async (
 });
 
 test('read aloud and the volume key setting live in Settings', async ({ page }) => {
+  await page.locator('#btnBack').click();
   await page.locator('#tabSettings').click();
   await expect(page.locator('#switchReadAloud')).toHaveAttribute('aria-checked', 'false');
   await page.locator('#switchReadAloud').click();
   await expect(page.locator('#switchReadAloud')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('#switchVolumeKeys')).toHaveAttribute('aria-checked', 'true');
-  // Back returns to the recipe Settings was opened from.
   await page.locator('#settingsBack').click();
+  await page.locator('#recipeList').getByText('Chilli oil eggs').click();
   await page.locator('#btnCook').click();
   await expect(page.locator('#btnReadAloud')).toHaveAttribute('aria-pressed', 'true');
 });

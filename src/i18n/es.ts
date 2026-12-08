@@ -116,7 +116,6 @@ const es: Messages = {
   'editor.save': "Guardar receta",
   'editor.needsName': "Ponle nombre a la receta.",
   'editor.needsContent': "Añade al menos un ingrediente o un paso.",
-  'editor.saved': "Guardada: {title}",
   'editor.saveFailed': "No se pudo guardar la receta. Tus otras recetas no se han visto afectadas; inténtalo de nuevo.",
   'data.title': "Tus datos",
   'data.export': "Exportar como Markdown",
@@ -401,6 +400,9 @@ const es: Messages = {
   'macro.kcal': "kcal",
   'macro.g': "g",
   'recipe.macros': "Por ración",
+  'action.more': 'Más',
+  'recipe.stepCount': { one: '{count} paso', other: '{count} pasos' },
+  'recipe.collectionsHint': 'Agrupa recetas en colecciones, como «Entre semana» o «Repostería».',
 };
 
 export default es;

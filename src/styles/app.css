@@ -46,7 +46,7 @@ fieldset {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-5);
 }
 .site-title {
   display: flex;
@@ -68,7 +68,23 @@ fieldset {
 }
 
 .app-tabs {
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-5);
+}
+
+/* Mise's one departure from the package's type (agreed in the redesign):
+   buttons and field labels read in sentence case, as they are written.
+   Eyebrows, section labels and the icon-tab words keep their caps. */
+.btn {
+  font-size: 0.875rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+.t-field-label {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .status-scrim {
@@ -114,4 +130,11 @@ fieldset {
 .select,
 .input {
   max-width: 100%;
+}
+
+/* A docked action bar (§8.22) comes to rest at the foot of the page, where it
+   docks (the body already pads the safe area), so the toast keeps clear of
+   it at the end of the scroll too. */
+.container:has(.action-bar) {
+  padding-bottom: var(--space-3);
 }
