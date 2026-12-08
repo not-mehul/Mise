@@ -46,14 +46,15 @@ public class MiseAppTest {
             onWebView().withElement(findElement(Locator.ID, "tabGroceries")).perform(webClick());
             waitForText(Locator.CSS_SELECTOR, "#viewGroceries .empty-title", "Nothing to buy");
             onWebView().withElement(findElement(Locator.ID, "tabSettings")).perform(webClick());
-            waitForText(Locator.CSS_SELECTOR, "#viewSettings h2", "Appearance");
+            // Section labels are set in caps by CSS, and getText returns them as
+            // shown; the screen's title is not.
+            waitForText(Locator.CSS_SELECTOR, ".screen-header-title", "Settings");
             // The switch shows only when MainActivity registered the volume keys plugin.
             waitForText(Locator.CSS_SELECTOR, "#switchVolumeKeys .switch-label", "Volume keys turn steps");
 
             scenario.recreate();
 
             // A recreated activity reloads the page, which opens on Recipes.
-            // (Tab labels are set in caps by CSS, and getText returns them as shown.)
             waitForText(Locator.CSS_SELECTOR, "#viewRecipes .empty-title", "No recipes yet");
         }
     }
@@ -65,7 +66,7 @@ public class MiseAppTest {
             .setType("text/plain")
             .putExtra(Intent.EXTRA_TEXT, "Chilli oil eggs\nIngredients\n2 eggs\n1 tbsp chilli oil\nMethod\nFry the eggs in the chilli oil for 3 minutes.\nServe on toast with a pinch of salt and some spring onions.");
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(share)) {
-            waitForText(Locator.CSS_SELECTOR, "#recipeEditor h2", "Check the recipe");
+            waitForText(Locator.CSS_SELECTOR, "#recipeEditor .screen-header-title", "Check the recipe");
             waitForIngredients("1 tbsp chilli oil");
         }
     }
@@ -84,7 +85,7 @@ public class MiseAppTest {
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(share)) {
-            waitForText(Locator.CSS_SELECTOR, "#recipeEditor h2", "Check the recipe");
+            waitForText(Locator.CSS_SELECTOR, "#recipeEditor .screen-header-title", "Check the recipe");
             waitForIngredients("eggs");
         } finally {
             photo.delete();
