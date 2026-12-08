@@ -63,12 +63,12 @@ test('ticked groceries go into the kitchen, feed "What can I cook?", and cooking
   await saveRecipe(page, RISOTTO);
   await page.locator("#btnAddGroceries").click();
   await page.locator("#btnAddToList").click();
+  await page.locator("#btnBack").click();
   await page.locator("#tabGroceries").click();
   await page.locator('[data-key="arborio rice"] input').check();
   await page.locator('[data-key="onion"] input').check();
 
   await page.locator("#tabRecipes").click();
-  await page.locator("#btnBack").click();
   await page.locator("#btnWhatCanICook").click();
   await expect(page.locator("#kitchenList li")).toHaveText([
     "onion",
@@ -96,6 +96,7 @@ test('ticked groceries go into the kitchen, feed "What can I cook?", and cooking
 
   // Unticking puts it back on the list and out of the kitchen.
   await page.locator("#tabGroceries").click();
+  await page.locator("#btnBasket").click();
   await page.locator('[data-key="onion"] input').uncheck();
   await page.locator('[data-key="onion"] input').check();
 
@@ -132,6 +133,7 @@ test('ticked groceries go into the kitchen, feed "What can I cook?", and cooking
 
 test("a planned meal shows the steps to start ahead", async ({ page }) => {
   await saveRecipe(page, BEANS);
+  await page.locator("#btnBack").click();
   await page.locator("#tabPlan").click();
   await page
     .getByRole("button", { name: /^Add a recipe to/ })
@@ -143,11 +145,21 @@ test("a planned meal shows the steps to start ahead", async ({ page }) => {
   );
 });
 
-test("every tab fits with text at 200%", async ({ page }) => {
+test("every screen fits with text at 200%", async ({ page }) => {
   await saveRecipe(page, BEANS);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   await fits(page, "recipe");
+  await page.locator("#btnMore").click();
+  await fits(page, "the recipe's More menu");
+  await page.keyboard.press("Escape");
+  await page.locator("#btnEdit").click();
+  await fits(page, "editor");
+  await page.locator("#btnEditorBack").click();
+  await page.locator("#btnCook").click();
+  await page.locator("#btnNextStep").click();
+  await fits(page, "cooking mode");
+  await page.locator("#btnCookClose").click();
   await page.locator("#btnBack").click();
   await page.locator("#btnWhatCanICook").click();
   await fits(page, "recipes");

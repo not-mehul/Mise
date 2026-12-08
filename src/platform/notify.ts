@@ -2,11 +2,11 @@
 // open. Each is set for the moment the timer ends; Android rings it whether
 // or not Mise is running, on the alarm stream and until it is answered
 // (TimerAlarmPlugin.java). Opening the alarm brings back cooking mode at the
-// step that set it. Nothing on the web: the app rings itself while open.
+// step that set it.
 
 import { registerPlugin } from '@capacitor/core';
+import { fakeWeb } from './fake/web';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { isNative } from './output';
 
 interface TimerAlarmPlugin {
   prepare(options: { name: string; description: string }): Promise<void>;
@@ -23,12 +23,11 @@ export interface OpenedAlarm {
   stepId: string;
 }
 
-const TimerAlarm = registerPlugin<TimerAlarmPlugin>('TimerAlarm');
+const TimerAlarm = registerPlugin<TimerAlarmPlugin>('TimerAlarm', fakeWeb('TimerAlarm'));
 let ready: Promise<boolean> | null = null;
 
 /** Creates the alarm channel and asks to post notifications, once. True when they can be shown. */
 export function alarmsReady(channelName: string, channelText: string): Promise<boolean> {
-  if (!isNative) return Promise.resolve(false);
   ready ??= (async () => {
     try {
       await TimerAlarm.prepare({ name: channelName, description: channelText });
@@ -57,7 +56,6 @@ export interface AlarmDetails {
 }
 
 export async function scheduleAlarm(id: number, at: number, details: AlarmDetails): Promise<void> {
-  if (!isNative) return;
   try {
     await TimerAlarm.schedule({ id, at, ...details });
   } catch (err) {
@@ -67,7 +65,6 @@ export async function scheduleAlarm(id: number, at: number, details: AlarmDetail
 
 /** Stops a pending alarm, and the ringing if it has started. */
 export async function cancelAlarm(id: number): Promise<void> {
-  if (!isNative) return;
   await TimerAlarm.cancel({ id }).catch(() => undefined);
   // Timers set before an update were Local Notifications.
   await LocalNotifications.cancel({ notifications: [{ id }] }).catch(() => undefined);
@@ -76,7 +73,6 @@ export async function cancelAlarm(id: number): Promise<void> {
 
 /** Calls back when the person opens a timer's alarm, including the one that started Mise. */
 export async function listenForAlarms(onOpen: (opened: OpenedAlarm) => void): Promise<void> {
-  if (!isNative) return;
   await TimerAlarm.addListener('opened', onOpen);
   const { opened } = await TimerAlarm.getPending().catch(() => ({ opened: undefined }));
   if (opened) onOpen(opened);
@@ -112,7 +108,6 @@ let prepChannel: Promise<boolean> | null = null;
 
 /** Sets the reminders to exactly these, asking for notifications only when there is one to set. */
 export async function setPrepReminders(notices: PrepNotice[], channelName: string): Promise<void> {
-  if (!isNative) return;
   const old = scheduledPrepIds();
   if (old.length) await LocalNotifications.cancel({ notifications: old.map((id) => ({ id })) }).catch(() => undefined);
   try {
@@ -149,7 +144,6 @@ export async function setPrepReminders(notices: PrepNotice[], channelName: strin
 
 /** Calls back with the recipe when a prep reminder is opened. */
 export async function listenForPrepReminders(onOpen: (recipeId: string) => void): Promise<void> {
-  if (!isNative) return;
   await LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
     const recipeId = (action.notification.extra as { recipeId?: unknown } | undefined)?.recipeId;
     if (typeof recipeId === 'string') onOpen(recipeId);

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Stepper } from 'dusk-dawn';
+  import { Stepper, liftToastAbove } from 'dusk-dawn';
   import { untrack } from 'svelte';
   import { cookPages, resumePlace } from '../domain/cook';
   import { loadPlace } from '../state/cookPlace';
@@ -18,6 +18,7 @@
   import PlanDayPicker from './PlanDayPicker.svelte';
   import Thumb from './Thumb.svelte';
   import Icon from './ui/Icon.svelte';
+  import MoreMenu from './ui/MoreMenu.svelte';
   import Sheet from './ui/Sheet.svelte';
 
   let { recipe }: { recipe: Recipe } = $props();
@@ -36,6 +37,10 @@
   let adding = $state(false);
   let planning = $state(false);
   let viewing = $state<string | null>(null);
+  let menu = $state(false);
+  let filing = $state(false);
+  let original = $state(false);
+  const filedIn = $derived(library.collections.filter((c) => recipe.collectionIds.includes(c.id)));
   const total = $derived(totalTime(recipe));
 
   const UNIT_MODES: { value: UnitMode; key: MessageKey }[] = [
@@ -45,8 +50,7 @@
   ];
 
   async function share() {
-    const result = await shareText(recipe.title, recipeMarkdown(recipe));
-    if (result === 'copied') ui.notify(t('recipe.copied'), 'success');
+    await shareText(recipe.title, recipeMarkdown(recipe));
   }
 
   async function remove() {
@@ -85,15 +89,15 @@
 </script>
 
 <article class="recipe-page" id="recipePage">
-  <div class="topbar">
-    <button type="button" class="btn-icon" id="btnBack" aria-label={t('recipe.back')} onclick={() => ui.show({ kind: 'list' })}><Icon name="back" size={22} /></button>
-    <div class="topbar-tools">
-      <button type="button" class="btn-icon" id="btnEdit" aria-label={t('recipe.edit')} title={t('recipe.edit')} onclick={() => ui.edit(recipeToDraft(recipe), 'edit')}><Icon name="edit" /></button>
-      <button type="button" class="btn-icon" id="btnShare" aria-label={t('recipe.share')} title={t('recipe.share')} onclick={share}><Icon name="share" /></button>
-      <button type="button" class="btn-icon" id="btnShareFile" aria-label={t('recipe.shareFile')} title={t('recipe.shareFile')} onclick={() => void shareRecipeFile(recipe)}><Icon name="file" /></button>
-      <button type="button" class="btn-icon" id="btnDelete" aria-label={t('recipe.delete')} title={t('recipe.delete')} onclick={remove}><Icon name="trash" /></button>
+  <!-- A secondary screen (style.md §8.8): back, the recipe's name, Edit and More. -->
+  <header class="screen-header">
+    <button type="button" class="btn-icon screen-header-back" id="btnBack" aria-label={t('recipe.back')} title={t('recipe.back')} onclick={() => ui.show({ kind: 'list' })}><Icon name="back" size={20} /></button>
+    <h1 class="screen-header-title title" id="recipeTitle">{recipe.title}</h1>
+    <div class="screen-header-actions">
+      <button type="button" class="btn-icon" id="btnEdit" aria-label={t('recipe.edit')} title={t('recipe.edit')} onclick={() => ui.edit(recipeToDraft(recipe), 'edit')}><Icon name="edit" size={20} /></button>
+      <button type="button" class="btn-icon" id="btnMore" aria-label={t('action.more')} title={t('action.more')} aria-haspopup="dialog" onclick={() => (menu = true)}><Icon name="menu" size={20} /></button>
     </div>
-  </div>
+  </header>
 
   {#if recipe.photoId}
     <button type="button" class="hero" aria-label={t('recipe.viewPhoto', { n: 1 })} onclick={() => (viewing = recipe.photoId)}><Thumb photoId={recipe.photoId} alt={recipe.title} full /></button>
@@ -106,47 +110,49 @@
     </ul>
   {/if}
 
-  <header class="recipe-head">
-    <h2 class="t-section-heading" id="recipeTitle">{recipe.title}</h2>
-    <p class="t-data-small meta">
-      {#if recipe.prepMinutes}<span>{t('recipe.prep')} {t('recipe.minutes', { count: recipe.prepMinutes })}</span>{/if}
-      {#if recipe.cookMinutes}<span>{t('recipe.cook')} {t('recipe.minutes', { count: recipe.cookMinutes })}</span>{/if}
-      {#if total && total !== recipe.cookMinutes}<span>{t('recipe.total')} {t('recipe.minutes', { count: total })}</span>{/if}
-      {#if recipe.log.length}<span id="cookedCount">{t('log.count', { count: recipe.log.length })} · {t('log.last', { when: relativeTime(recipe.log[0]!.at) })}</span>{/if}
-    </p>
-    {#if recipe.tags.length}
-      <div class="chip-row">
+  <div class="recipe-head">
+    {#if recipe.prepMinutes || recipe.cookMinutes || recipe.log.length}
+      <p class="t-data-small meta">
+        {#if recipe.prepMinutes}<span>{t('recipe.prep')} {t('recipe.minutes', { count: recipe.prepMinutes })}</span>{/if}
+        {#if recipe.cookMinutes}<span>{t('recipe.cook')} {t('recipe.minutes', { count: recipe.cookMinutes })}</span>{/if}
+        {#if total && total !== recipe.cookMinutes}<span>{t('recipe.total')} {t('recipe.minutes', { count: total })}</span>{/if}
+        {#if recipe.log.length}<span id="cookedCount">{t('log.count', { count: recipe.log.length })} · {t('log.last', { when: relativeTime(recipe.log[0]!.at) })}</span>{/if}
+      </p>
+    {/if}
+    {#if filedIn.length || recipe.tags.length}
+      <div class="chip-row tags">
+        {#each filedIn as c (c.id)}<button type="button" class="chip chip-collection" onclick={() => (filing = true)}><Icon name="bookmark" size={14} />{c.name}</button>{/each}
         {#each recipe.tags as tag (tag)}<span class="chip chip-tag">#{tag}</span>{/each}
       </div>
     {/if}
-    {#if hasNutrition(recipe.nutrition)}
-      <section class="macros" id="recipeMacros" aria-labelledby="macrosHead">
-        <h3 class="t-field-label" id="macrosHead">{t('recipe.macros')}</h3>
-        <dl>
-          {#each MACROS as m (m)}
-            <div class="macro">
-              <dt class="t-field-label">{t(`macro.${m}`)}</dt>
-              <dd class="t-data">{recipe.nutrition[m] ?? '–'}<span class="unit">{m === 'calories' ? '' : t('macro.g')}</span></dd>
-            </div>
-          {/each}
-        </dl>
-      </section>
-    {/if}
-  </header>
-
-  <div class="actions">
-    {#if recipe.steps.length}
-      <button type="button" class="btn btn-primary btn-block cook" id="btnCook" onclick={cook}><Icon name="cook" />{t('cook.start')}</button>
-    {/if}
-    <button type="button" class="btn btn-secondary" id="btnPlan" onclick={() => (planning = true)}><Icon name="calendarPlus" />{t('plan.planIt')}</button>
-    {#if recipe.groups.length}
-      <button type="button" class="btn btn-secondary" id="btnAddGroceries" aria-label={t('groceries.addFromRecipe')} onclick={() => (adding = true)}><Icon name="basketPlus" />{t('tabs.groceries')}</button>
-    {/if}
   </div>
+
+  <!-- The recipe's own actions (style.md §8.23); cooking is the docked bar's. -->
+  <div class="icon-actions recipe-actions">
+    <button type="button" id="btnPlan" aria-haspopup="dialog" onclick={() => (planning = true)}><Icon name="calendarPlus" /><span class="icon-action-word">{t('plan.planIt')}</span></button>
+    {#if recipe.groups.length}
+      <button type="button" id="btnAddGroceries" aria-haspopup="dialog" aria-label={t('groceries.addFromRecipe')} onclick={() => (adding = true)}><Icon name="basketPlus" /><span class="icon-action-word">{t('tabs.groceries')}</span></button>
+    {/if}
+    <button type="button" id="btnCollections" aria-haspopup="dialog" aria-pressed={filedIn.length > 0} onclick={() => (filing = true)}><Icon name="bookmark" filled={filedIn.length > 0} /><span class="icon-action-word">{t('recipe.collections')}</span></button>
+  </div>
+
+  {#if hasNutrition(recipe.nutrition)}
+    <section class="macros" id="recipeMacros" aria-labelledby="macrosHead">
+      <h2 class="t-section-label" id="macrosHead">{t('recipe.macros')}</h2>
+      <dl>
+        {#each MACROS as m (m)}
+          <div class="macro">
+            <dt>{t(`macro.${m}`)}</dt>
+            <dd class="t-data">{#if recipe.nutrition[m] == null}–{:else}{recipe.nutrition[m]}<span class="unit">{m === 'calories' ? '' : t('macro.g')}</span>{/if}</dd>
+          </div>
+        {/each}
+      </dl>
+    </section>
+  {/if}
 
   {#if recipe.groups.length}
     <section class="panel" aria-labelledby="ingredientsHead">
-      <div class="section-head"><h3 id="ingredientsHead">{t('recipe.ingredients')}</h3></div>
+      <div class="section-head"><h2 id="ingredientsHead">{t('recipe.ingredients')}</h2></div>
       <div class="controls">
         {#if base}
           <div class="control">
@@ -164,7 +170,7 @@
         </div>
       </div>
       {#each recipe.groups as group, gi (gi)}
-        {#if group.name}<h4 class="t-section-label group-name">{group.name}</h4>{/if}
+        {#if group.name}<h3 class="t-section-label group-name">{group.name}</h3>{/if}
         <ul class="ingredients">
           {#each group.items as ing (ing.id)}
             {@const shown = showIngredient(ing, factor, units, locale())}
@@ -186,7 +192,7 @@
 
   {#if recipe.steps.length}
     <section class="panel" aria-labelledby="methodHead">
-      <div class="section-head"><h3 id="methodHead">{t('recipe.method')}</h3></div>
+      <div class="section-head"><h2 id="methodHead">{t('recipe.method')}</h2></div>
       <ol class="steps">
         {#each recipe.steps as step, si (step.id)}
           {#if step.section && step.section !== recipe.steps[si - 1]?.section}<li class="step-section t-section-label" aria-hidden="true">{step.section}</li>{/if}
@@ -202,14 +208,14 @@
 
   {#if recipe.notes}
     <section class="panel" aria-labelledby="notesHead">
-      <div class="section-head"><h3 id="notesHead">{t('recipe.notes')}</h3></div>
+      <div class="section-head"><h2 id="notesHead">{t('recipe.notes')}</h2></div>
       <p class="notes">{recipe.notes}</p>
     </section>
   {/if}
 
   {#if recipe.log.length}
     <section class="panel" aria-labelledby="logHead">
-      <div class="section-head"><h3 id="logHead">{t('log.title')}</h3></div>
+      <div class="section-head"><h2 id="logHead">{t('log.title')}</h2></div>
       <ul class="cook-log" id="cookLog">
         {#each recipe.log as entry (entry.at)}
           <li>
@@ -217,7 +223,7 @@
               <span class="t-data-small">{day(entry.at)}</span>
               {#if entry.servings}<span class="t-data-small dim">{t('log.servings', { count: entry.servings })}</span>{/if}
               {#if entry.rating}<span class="stars" role="img" aria-label={t('cook.ratingValue', { count: entry.rating })}>{'★'.repeat(entry.rating)}<span class="dim">{'★'.repeat(5 - entry.rating)}</span></span>{/if}
-              <button type="button" class="btn btn-muted log-delete" aria-label={t('log.delete', { date: day(entry.at) })} onclick={() => removeEntry(entry)}>{t('recipe.delete')}</button>
+              <button type="button" class="btn-icon log-delete" aria-label={t('log.delete', { date: day(entry.at) })} title={t('log.delete', { date: day(entry.at) })} onclick={() => removeEntry(entry)}><Icon name="trash" size={18} /></button>
             </div>
             {#if entry.note}<p class="log-note">{entry.note}</p>{/if}
           </li>
@@ -226,42 +232,85 @@
     </section>
   {/if}
 
-  <!-- Collections and where it came from: a quiet footer, not another card. -->
-  <footer class="recipe-foot">
-    <section class="foot-collections" aria-labelledby="collectionsHead">
-      <h3 class="t-field-label" id="collectionsHead">{t('recipe.collections')}</h3>
-      <div class="chip-row collections">
-        {#each library.collections as c (c.id)}
-          <button type="button" class="chip" aria-pressed={recipe.collectionIds.includes(c.id)} onclick={() => library.toggleCollection(recipe.id, c.id)}>{c.name}</button>
-        {/each}
-        <form
-          class="new-collection"
-          onsubmit={(e) => {
-            e.preventDefault();
-            void addCollection();
-          }}
-        >
-          <input class="input" id="newCollection" placeholder={t('recipe.newCollection')} aria-label={t('recipe.collectionName')} enterkeyhint="done" maxlength="60" bind:value={newCollection} />
-          <button type="submit" class="btn-icon" aria-label={t('recipe.addCollection')} disabled={!newCollection.trim()}><Icon name="plus" /></button>
-        </form>
-      </div>
-    </section>
-    <p class="source t-hint">
-      <b>{t('recipe.source')}.</b>
-      {#if recipe.source.url}
-        <a href={recipe.source.url} target="_blank" rel="noopener noreferrer">{recipe.source.author ?? linkHost(recipe.source.url)}</a>
-      {:else}
-        {recipe.source.author ?? t(`recipe.kind.${recipe.source.kind}` as MessageKey)}
-      {/if}
-    </p>
-    {#if recipe.source.text}
-      <details class="original">
-        <summary class="t-field-label">{t('recipe.original')}</summary>
-        <pre>{recipe.source.text}</pre>
-      </details>
+  <p class="source t-hint">
+    {t('recipe.source')}:
+    {#if recipe.source.url}
+      <a href={recipe.source.url} target="_blank" rel="noopener noreferrer">{recipe.source.author ?? linkHost(recipe.source.url)}</a>
+    {:else}
+      {recipe.source.author ?? t(`recipe.kind.${recipe.source.kind}` as MessageKey)}
     {/if}
-  </footer>
+  </p>
+
+  {#if recipe.steps.length}
+    <!-- Docked at the bottom while the recipe scrolls (style.md §8.22). -->
+    <div class="action-bar" use:liftToastAbove>
+      <div class="action-bar-summary">
+        <p class="t-data-small summary">
+          {#if total}<span>{t('recipe.minutes', { count: total })}</span>{/if}
+          <span>{t('recipe.stepCount', { count: recipe.steps.length })}</span>
+          {#if base}<span>{t('log.servings', { count: servings })}</span>{/if}
+        </p>
+      </div>
+      <button type="button" class="btn btn-primary" id="btnCook" onclick={cook}><Icon name="cook" />{t('cook.start')}</button>
+    </div>
+  {/if}
 </article>
+
+{#if menu}
+  <MoreMenu
+    title={recipe.title}
+    onclose={() => (menu = false)}
+    groups={[
+      {
+        tiles: [
+          { id: 'btnShare', icon: 'share', label: t('recipe.share'), run: () => void share() },
+          { id: 'btnShareFile', icon: 'file', label: t('recipe.shareFile'), run: () => void shareRecipeFile(recipe) },
+        ],
+        rows: [
+          ...(recipe.source.text ? [{ id: 'btnOriginal', icon: 'fileText' as const, label: t('recipe.original'), run: () => (original = true) }] : []),
+          { id: 'btnDelete', icon: 'trash', label: t('recipe.delete'), danger: true, run: () => void remove() },
+        ],
+      },
+    ]}
+  />
+{/if}
+
+{#if filing}
+  <Sheet title={t('recipe.collections')} onclose={() => (filing = false)}>
+    <div class="filing">
+      {#if library.collections.length}
+        <ul class="collection-list collections">
+          {#each library.collections as c (c.id)}
+            <li>
+              <label class="collection-row">
+                <input type="checkbox" class="check" checked={recipe.collectionIds.includes(c.id)} onchange={() => library.toggleCollection(recipe.id, c.id)} />
+                <span>{c.name}</span>
+              </label>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="t-hint">{t('recipe.collectionsHint')}</p>
+      {/if}
+      <form
+        class="new-collection"
+        onsubmit={(e) => {
+          e.preventDefault();
+          void addCollection();
+        }}
+      >
+        <input class="input" id="newCollection" placeholder={t('recipe.newCollection')} aria-label={t('recipe.collectionName')} enterkeyhint="done" maxlength="60" bind:value={newCollection} />
+        <button type="submit" class="btn btn-secondary" disabled={!newCollection.trim()}>{t('recipe.addCollection')}</button>
+      </form>
+    </div>
+  </Sheet>
+{/if}
+
+{#if original && recipe.source.text}
+  <Sheet title={t('recipe.original')} onclose={() => (original = false)}>
+    <pre class="original">{recipe.source.text}</pre>
+  </Sheet>
+{/if}
 
 {#if viewing}
   <Sheet title={recipe.title} onclose={() => (viewing = null)}>
@@ -283,33 +332,42 @@
     flex-direction: column;
     gap: var(--space-5);
   }
-  .topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
+  .recipe-page > .screen-header {
+    margin-bottom: calc(-1 * var(--space-2));
   }
-  .topbar-tools {
-    display: flex;
-    gap: var(--space-1);
+  /* A recipe's name is worth reading whole: it wraps rather than trailing off. */
+  .title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-block: var(--space-2);
   }
+  /* The photo runs edge to edge on a phone (the container's side padding). */
   .hero {
     display: block;
-    width: 100%;
+    width: auto;
+    margin-inline: -1.25rem;
     padding: 0;
     border: 0;
     background: none;
     cursor: zoom-in;
-    aspect-ratio: 16 / 10;
-    border-radius: var(--radius);
+    aspect-ratio: 4 / 3;
+    max-height: 60dvh;
     overflow: hidden;
+  }
+  @media (min-width: 640px) {
+    .hero {
+      margin-inline: 0;
+      aspect-ratio: 16 / 10;
+      border-radius: var(--corner-lg);
+    }
   }
   .gallery {
     list-style: none;
     display: flex;
     gap: var(--space-2);
     overflow-x: auto;
-    margin-top: calc(-1 * var(--space-3));
+    margin: calc(-1 * var(--space-3)) 0 0;
+    padding: 0;
   }
   .gallery-photo {
     display: block;
@@ -317,7 +375,7 @@
     height: 72px;
     padding: 0;
     border: 1px solid var(--border-faint);
-    border-radius: var(--radius);
+    border-radius: var(--corner-md);
     overflow: hidden;
     background: none;
     cursor: zoom-in;
@@ -335,21 +393,39 @@
     flex-direction: column;
     gap: var(--space-3);
   }
-  .recipe-head h2 {
-    color: var(--text-heading);
+  .recipe-head:empty {
+    display: none;
+  }
+  .meta,
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
     margin: 0;
+    color: var(--text-dim);
+  }
+  .tags {
+    gap: var(--space-2);
+  }
+  .chip-collection {
+    color: var(--accent-amber);
+  }
+  .recipe-actions {
+    margin-inline: calc(-1 * var(--space-2));
+    padding-block: var(--space-1);
+    border-block: 1px solid var(--border-faint);
   }
   .macros {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
   }
-  .macros h3 {
+  .macros h2 {
     margin: 0;
   }
   .macros dl {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
     border: 1px solid var(--border-faint);
     border-radius: var(--corner-lg);
     overflow: hidden;
@@ -362,17 +438,15 @@
     gap: var(--space-1);
     padding: var(--space-3) var(--space-1);
     min-width: 0;
-  }
-  .macro + .macro {
-    border-left: 1px solid var(--border-faint);
+    box-shadow: -1px 0 0 var(--border-faint);
   }
   .macro dt {
-    font-size: 0.5625rem;
-    letter-spacing: 0.1em;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: 0.75rem;
+    color: var(--text-dim);
   }
   .macro dd {
     margin: 0;
@@ -384,37 +458,10 @@
     color: var(--text-dim);
     margin-left: 1px;
   }
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-4);
-    color: var(--text-dim);
-  }
-  /* Cook across the full width, then plan and groceries as an even pair. */
-  .actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-  }
-  .actions .cook {
-    grid-column: 1 / -1;
-    min-height: 52px;
-  }
-  .actions .btn {
-    min-height: 48px;
-    padding: var(--space-2) var(--space-3);
-    white-space: normal;
-    text-align: center;
-    letter-spacing: 0.1em;
-  }
-  .actions .btn:only-child,
-  .actions .cook + .btn:last-child {
-    grid-column: 1 / -1;
-  }
   .panel {
     margin: 0;
   }
-  .section-head h3 {
+  .section-head h2 {
     font-family: var(--font-serif);
     font-size: 1.5rem;
     font-weight: 400;
@@ -441,6 +488,8 @@
     list-style: none;
     display: flex;
     flex-direction: column;
+    margin: 0;
+    padding: 0;
   }
   .ingredient {
     display: flex;
@@ -473,6 +522,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
+    margin: 0;
     padding-left: 1.5rem;
     color: var(--text-strong);
     font-family: var(--font-serif);
@@ -513,29 +563,13 @@
     color: var(--text-strong);
     line-height: 1.6;
   }
-  .recipe-foot {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--border-soft);
-  }
-  .foot-collections {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-  .foot-collections h3 {
-    margin: 0;
-  }
-  .collections {
-    align-items: center;
-  }
   .cook-log {
     list-style: none;
+    margin: 0;
+    padding: 0;
   }
   .cook-log li {
-    padding: var(--space-3) 0;
+    padding: var(--space-2) 0;
     border-bottom: 1px solid var(--border-faint);
   }
   .log-head {
@@ -554,39 +588,61 @@
   }
   .log-delete {
     margin-left: auto;
+    color: var(--text-dim);
   }
   .log-note {
-    margin-top: var(--space-2);
+    margin: 0 0 var(--space-2);
     color: var(--text-strong);
     white-space: pre-line;
     line-height: 1.5;
   }
-  .new-collection {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    flex: 1 1 10rem;
-    min-width: 10rem;
-  }
-  .new-collection .input {
-    min-height: 36px;
-    padding-top: 0;
-    padding-bottom: 0;
+  .source {
+    margin: 0;
   }
   .source a {
     color: var(--accent-amber);
   }
-  .original pre {
+  .filing {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .collection-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .collection-list li + li {
+    border-top: 1px solid var(--border-faint);
+  }
+  .collection-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 48px;
+    color: var(--text-heading);
+    cursor: pointer;
+  }
+  .collection-row input {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+  .new-collection {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .new-collection .input {
+    flex: 1;
+    min-width: 0;
+  }
+  .original {
+    margin: 0;
     white-space: pre-wrap;
     font-family: var(--font-mono);
     font-size: 0.8125rem;
-    color: var(--text-dim);
-    margin: var(--space-3) 0 0;
-  }
-  .original summary {
-    cursor: pointer;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
+    line-height: 1.6;
+    color: var(--text-body);
   }
 </style>

@@ -41,6 +41,9 @@
   // The full header (date, title, tagline) greets you on the recipe list; everywhere
   // else it shrinks to one line so the screen goes to what you opened.
   const compact = $derived(!(ui.tab === 'recipes' && ui.screen.kind === 'list'));
+  // A recipe and its editor are secondary screens (style.md §8.8): their own
+  // header with back, and no app header or tabs.
+  const secondary = $derived(ui.tab === 'settings' || (ui.tab === 'recipes' && (ui.screen.kind === 'recipe' || ui.screen.kind === 'editor')));
   // Ticks each minute, so the date in the header turns over at midnight with the app left open.
   let clock = $state(new Date());
   $effect(() => {
@@ -94,21 +97,22 @@
   {/key}
 {:else}
   <!-- .dd-screen: what slides when going a screen deeper and back (style.md §11.2). -->
-  <div class="container dd-screen" style:--tabs-height="{ui.tab === 'settings' ? 0 : tabsHeight}px">
+  <div class="container dd-screen" style:--tabs-height="{secondary ? 0 : tabsHeight}px">
     {#if ui.tab === 'settings'}
       <!-- A secondary screen (style.md §8.8): back, title, no tabs. -->
       <header class="screen-header">
         <button type="button" class="btn-icon screen-header-back" id="settingsBack" aria-label={t('action.back')} onclick={() => ui.closeSettings()}><Icon name="back" size={20} /></button>
         <h1 class="screen-header-title">{t('tabs.settings')}</h1>
       </header>
-    {:else}
+    {:else if !secondary}
       <header class="site-header" class:compact>
         <div class="site-title">
           {#if !compact}<p class="eyebrow">{today}</p>{/if}
           <h1 class="t-page-title" bind:this={title} use:secretTaps={{ count: 7, onunlock: miseEnPlace }}><em>Mise</em></h1>
         </div>
         <button type="button" class="btn-icon" id="tabSettings" aria-label={t('tabs.settings')} title={t('tabs.settings')} onclick={() => ui.go('settings')}><Icon name="settings" size={20} /></button>
-        {#if !compact}<p class="t-tagline">{t('app.tagline')}</p>{/if}
+        <!-- The tagline introduces Mise to a new kitchen; once it has recipes they speak for it. -->
+        {#if !compact && library.status === 'ready' && !library.recipes.length}<p class="t-tagline">{t('app.tagline')}</p>{/if}
       </header>
 
       <!-- Pinned under the status bar as the page scrolls (style.md §8.5). -->

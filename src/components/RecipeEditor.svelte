@@ -1,13 +1,17 @@
 <script lang="ts">
   // One form for checking an import, writing a recipe and editing one (style.md §1: single forms for editing).
   import { onDestroy, untrack } from 'svelte';
+  import { liftToastAbove } from 'dusk-dawn';
   import { MACROS, type RecipeDraft } from '../domain/recipe';
   import { t, type MessageKey } from '../i18n/index.svelte';
   import { processPhoto } from '../platform/images';
   import { library } from '../state/library.svelte';
   import { ui } from '../state/ui.svelte';
   import IngredientRows from './IngredientRows.svelte';
+  import StepRows from './StepRows.svelte';
   import Thumb from './Thumb.svelte';
+  import Icon from './ui/Icon.svelte';
+  import Sheet from './ui/Sheet.svelte';
 
   let { draft: initial, mode, owned = [] }: { draft: RecipeDraft; mode: 'check' | 'edit' | 'write'; owned?: string[] } = $props();
 
@@ -18,6 +22,10 @@
   let draft = $state<RecipeDraft>(structuredClone(start));
   let errors = $state<{ title?: string; content?: string }>({});
   let saving = $state(false);
+  let original = $state(false);
+  const lines = (text: string) => text.split('\n').filter((l) => l.trim() && !/^#{1,3}\s|:\s*$/.test(l.trim())).length;
+  const ingredientCount = $derived(lines(draft.ingredients));
+  const stepCount = $derived(lines(draft.steps));
   /**
    * Photos picked here, or brought in by an import, and not yet saved. They
    * are deleted again if the editor is left without saving, however it is left.
@@ -85,7 +93,6 @@
       const recipe = await library.save($state.snapshot(draft) as RecipeDraft);
       kept = true;
       for (const id of picked) if (!recipe.photoIds.includes(id)) await library.dropPhoto(id);
-      ui.notify(t('editor.saved', { title: recipe.title }), 'success');
       ui.closeEditor(recipe.id);
     } catch (err) {
       console.error('Saving the recipe failed:', err);
@@ -105,10 +112,17 @@
     void save();
   }}
 >
-  <div class="section-head">
-    <h2>{t(heading[mode])}</h2>
-  </div>
-  {#if mode === 'check'}<p class="t-hint">{t('editor.checkHint')}</p>{/if}
+  <!-- A secondary screen (style.md §8.8): back leaves without saving. -->
+  <header class="screen-header">
+    <button type="button" class="btn-icon screen-header-back" id="btnEditorBack" aria-label={t('action.back')} title={t('action.back')} onclick={cancel}><Icon name="back" size={20} /></button>
+    <h1 class="screen-header-title">{t(heading[mode])}</h1>
+    {#if draft.source.text && mode !== 'write'}
+      <div class="screen-header-actions">
+        <button type="button" class="btn-icon" id="btnEditorOriginal" aria-label={t('recipe.original')} title={t('recipe.original')} aria-haspopup="dialog" onclick={() => (original = true)}><Icon name="fileText" size={20} /></button>
+      </div>
+    {/if}
+  </header>
+  {#if mode === 'check'}<p class="t-hint check-hint">{t('editor.checkHint')}</p>{/if}
 
   {#if draft.unsorted.length}
     <section class="notice unsorted" aria-labelledby="unsortedHead">
@@ -160,14 +174,12 @@
     {#if errors.content}<p class="field-error">{errors.content}</p>{/if}
   </div>
 
-  <label class="field">
-    <span class="t-field-label">{t('editor.steps')}</span>
-    <textarea class="textarea" id="editSteps" rows="8" bind:value={draft.steps}></textarea>
-    <p class="field-hint">{t('editor.stepsHint')}</p>
-  </label>
+  <StepRows bind:value={draft.steps} />
 
-  <fieldset class="field macros">
-    <legend class="t-field-label">{t('editor.macros')}</legend>
+  <details class="more-fields" open={Object.values(start.nutrition).some((v) => String(v).trim())}>
+    <summary><span>{t('editor.macros')}</span><Icon name="down" size={18} /></summary>
+    <fieldset class="field macros">
+    <legend class="visually-hidden">{t('editor.macros')}</legend>
     <div class="numbers">
       {#each MACROS as m (m)}
         <label class="field">
@@ -177,7 +189,8 @@
       {/each}
     </div>
     <p class="field-hint">{t('editor.macrosHint')}</p>
-  </fieldset>
+    </fieldset>
+  </details>
 
   <label class="field">
     <span class="t-field-label">{t('editor.tags')}</span>
@@ -215,18 +228,24 @@
     </div>
   </div>
 
-  {#if draft.source.text && mode !== 'write'}
-    <details class="original">
-      <summary class="t-field-label">{t('recipe.original')}</summary>
-      <pre>{draft.source.text}</pre>
-    </details>
-  {/if}
-
-  <div class="btn-row">
+  <!-- Save stays one tap away while the form scrolls (style.md §8.22). -->
+  <div class="action-bar" use:liftToastAbove>
+    <div class="action-bar-summary">
+      <p class="t-data-small summary">
+        <span>{t('recipe.ingredientCount', { count: ingredientCount })}</span>
+        <span>{t('recipe.stepCount', { count: stepCount })}</span>
+      </p>
+    </div>
     <button type="button" class="btn btn-muted" onclick={cancel}>{t('action.cancel')}</button>
     <button type="submit" class="btn btn-primary" id="btnSaveRecipe" disabled={saving}>{t('editor.save')}</button>
   </div>
 </form>
+
+{#if original && draft.source.text}
+  <Sheet title={t('recipe.original')} onclose={() => (original = false)}>
+    <pre class="original">{draft.source.text}</pre>
+  </Sheet>
+{/if}
 
 <style>
   .editor {
@@ -234,8 +253,44 @@
     flex-direction: column;
     gap: var(--space-5);
   }
-  .section-head {
-    margin-bottom: 0;
+  .editor > .screen-header {
+    margin-bottom: calc(-1 * var(--space-2));
+  }
+  .check-hint {
+    margin: 0;
+  }
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+    margin: 0;
+    color: var(--text-dim);
+  }
+  .more-fields {
+    border-block: 1px solid var(--border-faint);
+  }
+  .more-fields summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 48px;
+    color: var(--text-heading);
+    cursor: pointer;
+    list-style: none;
+  }
+  .more-fields summary::-webkit-details-marker {
+    display: none;
+  }
+  .more-fields summary :global(svg) {
+    color: var(--text-dim);
+    transition: transform var(--spring-spatial-fast-dur) var(--spring-spatial-fast);
+  }
+  .more-fields[open] summary :global(svg) {
+    transform: rotate(180deg);
+  }
+  .more-fields[open] {
+    padding-bottom: var(--space-4);
   }
   .numbers {
     display: grid;
@@ -306,17 +361,12 @@
     position: relative;
     cursor: pointer;
   }
-  .original pre {
+  .original {
+    margin: 0;
     white-space: pre-wrap;
     font-family: var(--font-mono);
     font-size: 0.8125rem;
-    color: var(--text-dim);
-    margin: var(--space-3) 0 0;
-  }
-  .original summary {
-    cursor: pointer;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
+    line-height: 1.6;
+    color: var(--text-body);
   }
 </style>

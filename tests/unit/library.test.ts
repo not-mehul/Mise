@@ -15,6 +15,25 @@ beforeEach(async () => {
 });
 
 describe('the library', () => {
+  it('renames a collection, refuses a name another has, and a newer rename elsewhere wins on merge', async () => {
+    const dinner = (await library.addCollection('Dinner'))!;
+    await library.addCollection('Baking');
+    expect(await library.renameCollection(dinner.id, '  baking ')).toBe(false);
+    expect(await library.renameCollection(dinner.id, '')).toBe(false);
+    expect(await library.renameCollection(dinner.id, 'Weeknights', new Date('2026-03-01T00:00:00Z'))).toBe(true);
+    expect(library.collections.map((c) => c.name)).toEqual(['Baking', 'Weeknights']);
+    await library.init();
+    expect(library.collections.find((c) => c.id === dinner.id)?.name).toBe('Weeknights');
+
+    // The other phone's older name loses; its newer one wins.
+    await library.merge([], [{ ...dinner, name: 'Suppers', renamedAt: '2026-02-01T00:00:00.000Z' }], new Map());
+    expect(library.collections.find((c) => c.id === dinner.id)?.name).toBe('Weeknights');
+    await library.merge([], [{ ...dinner, name: 'Suppers', renamedAt: '2026-04-01T00:00:00.000Z' }], new Map());
+    expect(library.collections.find((c) => c.id === dinner.id)?.name).toBe('Suppers');
+    await library.init();
+    expect(library.collections.find((c) => c.id === dinner.id)?.name).toBe('Suppers');
+  });
+
   it('saves, edits and keeps ingredient ids stable', async () => {
     const saved = await library.save(draft('Pancakes'));
     expect(library.recipes.map((r) => r.title)).toEqual(['Pancakes']);

@@ -93,3 +93,16 @@ describe('pasted recipe text', () => {
     expect(parseMinutes('soon')).toBeNull();
   });
 });
+
+describe('a tags line', () => {
+  it('becomes the recipe’s tags instead of a line to sort', () => {
+    const { draft } = parseRecipeText('Green curry\nTags: quick, #vegan; Thai\nIngredients\n1 tin coconut milk\nMethod\nSimmer for 10 minutes.');
+    expect(draft.tags).toBe('quick, vegan, Thai');
+    expect(draft.unsorted).toEqual([]);
+    expect(draft.notes).not.toContain('Tags');
+  });
+
+  it('reads a Markdown heading as the title, without its marks', () => {
+    expect(parseRecipeText('# Banana bread\nIngredients\n3 bananas\nMethod\nBake for 1 hour.').draft.title).toBe('Banana bread');
+  });
+});

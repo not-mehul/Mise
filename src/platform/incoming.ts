@@ -10,7 +10,6 @@
 
 import { App } from '@capacitor/app';
 import { parseLink } from './links';
-import { isNative } from './output';
 
 export type MiseLink = { kind: 'open'; id?: string } | { kind: 'import'; url: string };
 
@@ -39,7 +38,6 @@ function webUrl(value: string | undefined): string | null {
 
 /** Calls `onLink` for the link Mise was launched with, and for each one after. */
 export async function listenForLinks(onLink: (link: MiseLink) => void): Promise<void> {
-  if (!isNative) return;
   const handle = (url: string | undefined) => {
     const read = url ? readMiseLink(url) : null;
     if (read) onLink(read);

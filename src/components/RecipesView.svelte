@@ -12,7 +12,9 @@
   import RecipeEditor from './RecipeEditor.svelte';
   import RecipePage from './RecipePage.svelte';
   import EmptyState from './ui/EmptyState.svelte';
-  import { LoadingIndicator, Select, searchKeys } from 'dusk-dawn';
+  import { LoadingIndicator, Select, hold, searchKeys } from 'dusk-dawn';
+  import type { Collection } from '../domain/recipe';
+  import CollectionMenu from './CollectionMenu.svelte';
   import type { RecipeSort } from '../domain/settings';
   import { hatch } from '../lib/delight';
 
@@ -40,6 +42,10 @@
   });
   // "What can I cook?": recipes ranked by how few things you'd still need.
   let pantryOpen = $state(false);
+  /** The collection whose chip was held: its Rename / Delete menu. */
+  let managing = $state<Collection | null>(null);
+  // Each hold opens a fresh menu, even over the last one still fading out.
+  let held = $state(0);
   let haveText = $state('');
   // What's in the kitchen counts as had, with whatever else you type.
   const have = $derived([...new Set([...kitchen.items.map((k) => k.key), ...haveKeys(haveText)])]);
@@ -103,9 +109,7 @@
       <button type="button" class="btn btn-secondary" onclick={() => (ui.newOpen = true)}>{t('recipes.new')}</button>
     </EmptyState>
   {:else}
-    <div class="section-head">
-      <h2>{t('recipes.label')}</h2>
-    </div>
+    <h2 class="visually-hidden">{t('recipes.label')}</h2>
 
     <div class="list-tools">
       <label class="search-field">
@@ -123,25 +127,22 @@
           use:searchKeys
         />
       </label>
-      <div class="tool-row">
+      <!-- One row of filters: what you can cook now, then the collections (hold one to rename or delete it). -->
+      <div class="filters">
+        <button type="button" class="chip pantry-chip" id="btnWhatCanICook" aria-pressed={pantryOpen} onclick={() => (pantryOpen = !pantryOpen)}><Icon name="cook" size={16} />{t('pantry.open')}</button>
         {#if library.collections.length}
-          <div class="chip-row" role="radiogroup" aria-label={t('recipes.filter')}>
+          <div class="collection-chips" role="radiogroup" aria-label={t('recipes.filter')}>
             <button type="button" class="chip" role="radio" aria-checked={!collection} onclick={() => (collection = '')}>{t('recipes.all')}</button>
             {#each library.collections as c (c.id)}
-              <button type="button" class="chip" role="radio" aria-checked={collection === c.id} onclick={() => (collection = c.id)}>{c.name}</button>
+              <button type="button" class="chip" role="radio" aria-checked={collection === c.id} use:hold={() => ((managing = c), held++)} onclick={() => (collection = c.id)}>{c.name}</button>
             {/each}
           </div>
         {/if}
-        <label class="sort">
-          <span class="t-field-label">{t('recipes.sort')}</span>
-          <Select id="recipeSort" value={sort} options={sortOptions} onchange={(recipeSort) => settings.update({ recipeSort })} />
-        </label>
       </div>
     </div>
 
-    <div class="pantry">
-      <button type="button" class="btn btn-muted" id="btnWhatCanICook" aria-expanded={pantryOpen} onclick={() => (pantryOpen = !pantryOpen)}>{t('pantry.open')}</button>
-      {#if pantryOpen}
+    {#if pantryOpen}
+      <div class="pantry">
         <section class="kitchen" aria-labelledby="kitchenHead">
           <div class="kitchen-head">
             <h3 class="t-section-label" id="kitchenHead">{t('kitchen.title')}</h3>
@@ -167,8 +168,8 @@
         {#if typed.length}
           <button type="button" class="btn btn-secondary" id="kitchenKeep" onclick={keepTyped}>{t('kitchen.keep', { count: typed.length })}</button>
         {/if}
-      {/if}
-    </div>
+      </div>
+    {/if}
 
     {#if again.length}
       <section class="again" aria-labelledby="againHead">
@@ -180,10 +181,16 @@
     {/if}
 
     {#if !(pantryOpen && have.length)}
-      <!-- What the list holds, or what the search and collection leave of it; the tab carries no count. -->
-      <p class="t-hint count" id="recipeCount" aria-live="polite">
-        {shown.length === library.recipes.length ? t('recipes.count', { count: library.recipes.length }) : t('recipes.countOf', { shown: shown.length, count: library.recipes.length })}
-      </p>
+      <div class="list-head">
+        <!-- What the list holds, or what the search and collection leave of it; the tab carries no count. -->
+        <p class="t-hint count" id="recipeCount" aria-live="polite">
+          {shown.length === library.recipes.length ? t('recipes.count', { count: library.recipes.length }) : t('recipes.countOf', { shown: shown.length, count: library.recipes.length })}
+        </p>
+        <div class="sort">
+          <span class="t-field-label" id="recipeSortLabel">{t('recipes.sort')}</span>
+          <Select id="recipeSort" labelledby="recipeSortLabel" value={sort} options={sortOptions} onchange={(recipeSort) => settings.update({ recipeSort })} />
+        </div>
+      </div>
     {/if}
 
     {#if pantryOpen && have.length}
@@ -224,6 +231,12 @@
   <NewRecipe onclose={() => (ui.newOpen = false)} />
 {/if}
 
+{#if managing}
+  {#key held}
+    <CollectionMenu collection={managing} onclose={() => (managing = null)} />
+  {/key}
+{/if}
+
 <style>
   .loading {
     display: flex;
@@ -233,26 +246,14 @@
   .list-tools {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-3);
     margin-bottom: var(--space-5);
   }
-  .tool-row {
+  .filters,
+  .collection-chips {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-  }
-  .sort {
-    display: flex;
-    flex-wrap: wrap;
-    min-width: 0;
-    max-width: 100%;
-    align-items: center;
-    gap: var(--space-3);
-  }
-  .sort :global(.select) {
-    width: auto;
+    gap: var(--space-2);
   }
   .pantry {
     display: flex;
@@ -295,8 +296,27 @@
   .missing {
     margin-top: var(--space-1);
   }
-  .count {
+  .list-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
     margin-bottom: var(--space-3);
+  }
+  .count {
+    margin: 0;
+  }
+  .sort {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    max-width: 100%;
+  }
+  .sort :global(.select) {
+    width: auto;
+    min-height: 40px;
   }
   .recipe-list {
     list-style: none;
@@ -304,26 +324,7 @@
     gap: var(--space-3);
   }
   @media (min-width: 640px) {
-    .pantry {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-3);
-    margin-bottom: var(--space-5);
-  }
-  .pantry .field {
-    width: 100%;
-  }
-  .again {
-    margin-bottom: var(--space-5);
-  }
-  .again h3 {
-    margin-bottom: var(--space-2);
-  }
-  .missing {
-    margin-top: var(--space-1);
-  }
-  .recipe-list {
+    .recipe-list {
       grid-template-columns: 1fr 1fr;
     }
   }

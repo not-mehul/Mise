@@ -9,7 +9,7 @@ import type { BackupData, BackupExtras } from '../lib/backup';
 import { BACKUP_PREFIX, backupsToPrune, isBackupDue } from '../lib/backupSchedule';
 import { recipeToMarkdown, type MarkdownLabels } from '../lib/markdown';
 import type { Recipe } from '../domain/recipe';
-import { datedName, deleteOutput, isNative, listOutputs, saveFile, shareFile, type OutputFile } from '../platform/output';
+import { datedName, deleteOutput, listOutputs, saveFile, shareFile, type OutputFile } from '../platform/output';
 import { mergeKitchen } from '../domain/kitchen';
 import { DEFAULT_SETTINGS, normaliseSettings } from '../domain/settings';
 import { recipeToDraft } from '../domain/recipe';
@@ -254,9 +254,9 @@ export async function backupNow(): Promise<string> {
 
 let running = false;
 
-/** Called on launch and when the app returns to the foreground: a backup a week, on the phone. */
+/** Called on launch and when the app returns to the foreground: a backup when one is due. */
 export async function autoBackupIfDue(): Promise<void> {
-  if (!isNative || running || library.status !== 'ready' || !library.recipes.length) return;
+  if (running || library.status !== 'ready' || !library.recipes.length) return;
   if (!isBackupDue(settings.current.lastBackupAt, Date.now(), settings.current.backupEvery)) return;
   running = true;
   try {

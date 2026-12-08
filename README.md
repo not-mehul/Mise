@@ -13,10 +13,10 @@
 Mise is a cooking companion for Android. Share a recipe to it from Instagram, TikTok, YouTube, a website, a photo of a cookbook page or plain text; check what it read and save it to your collection; cook it one step at a time; and turn it into a grocery list. Recipes stay on the phone, with no accounts and no server.
 
 <p align="center">
-  <img src="docs/screenshots/recipes.webp" width="200" alt="Your recipes: search, sort, What can I cook and the recipe list">
-  <img src="docs/screenshots/recipe.webp" width="200" alt="A recipe page with Start cooking, Plan it, Groceries, servings and units">
-  <img src="docs/screenshots/cooking-mode.webp" width="200" alt="Cooking mode: one step in large type with the amounts inline and the ingredients it needs below">
-  <img src="docs/screenshots/groceries-dawn.webp" width="200" alt="The grocery list in the light Dawn theme, grouped by aisle">
+  <img src="docs/screenshots/recipes.webp" width="200" alt="Your recipes: search, What can I cook, collections, sort and the recipe cards">
+  <img src="docs/screenshots/recipe.webp" width="200" alt="A recipe page: Plan it, Groceries and Collections, servings and units, and Start cooking docked at the bottom">
+  <img src="docs/screenshots/cooking-mode.webp" width="200" alt="Cooking mode: one step in large type, its timer running beside it and the ingredients it needs below">
+  <img src="docs/screenshots/groceries-dawn.webp" width="200" alt="The grocery list in the light Dawn theme, grouped by aisle, with ticked items in the basket">
 </p>
 
 ## Features
@@ -33,14 +33,14 @@ Mise is a cooking companion for Android. Share a recipe to it from Instagram, Ti
 ### Your collection
 
 - **Ingredients that understand themselves.** Each line is split into amount, unit, item and note, so recipes **scale** to any number of servings and switch between **metric and US units**, including cups of flour to grams and oven temperatures.
-- **Search, collections and sorts**, plus *What can I cook?* from what you have.
+- **Search, collections and sorts**, plus *What can I cook?* from what you have. Hold a collection to rename or delete it.
 - **In the kitchen.** Groceries you tick off are kept as what you have in, cooking a recipe uses them up, and *What can I cook?* starts from them.
 - **Several photos per recipe**, sections in the method, nutrition per serving, and a cook log with ratings and notes.
 - **A week's meal plan.** Put recipes on days for the next four weeks and send everything planned to the grocery list in one go. Steps to start ahead ("soak overnight", "marinate for at least 4 hours") show on the day, and on Android a reminder comes the evening before or hours ahead.
 
 ### Cooking mode
 
-- **One step per screen** in large type, after a *mise en place* page that lists everything to gather. Each step shows the ingredients it names, with their amounts in the text.
+- **One step per screen** in large type, after a *mise en place* page that lists everything to gather. Each step lists the ingredients it names with their amounts, and a setting writes the amounts into the step's words too.
 - **Move hands-free.** Buttons, a swipe, a tap on the edge, the arrow keys or the volume keys, or say "next", "back", "repeat", "timer", "ingredients" or "stop" in any of the four languages.
 - **Timers from the steps.** A duration in a step is a *Start* button. Timers run side by side and ring like an alarm, even with the phone locked or Mise closed.
 - **Read aloud** each step, keep the screen on, and pick up at the same step within four hours.
@@ -49,7 +49,7 @@ Mise is a cooking companion for Android. Share a recipe to it from Instagram, Ti
 ### Groceries
 
 - **One running list, grouped by aisle** in shop order. The same item from two recipes becomes one line, with quantities added up.
-- **Pantry staples** like salt, pepper and oil are left unticked. Move an item and Mise remembers its aisle.
+- **Pantry staples** like salt, pepper and oil are left unticked. Move an item and Mise remembers its aisle. Ticked items go in the basket, out of the way.
 - **Share** what is left as plain text, add notes for the shop, and see the list on a **home-screen widget**.
 
 ### Your data
@@ -68,7 +68,7 @@ Recipes stay on the phone. Photos are read by the phone's own text recognition, 
 
 ## Install
 
-Download the signed APK from the [latest release](https://github.com/not-mehul/Mise/releases/latest) and open it on your phone. The same app also runs in a browser for trying it out, without photo reading.
+Download the signed APK from the [latest release](https://github.com/not-mehul/Mise/releases/latest) and open it on your phone. Mise needs Android 10 or later.
 
 ## The Dusk & Dawn apps
 
@@ -88,7 +88,7 @@ Svelte 5 and TypeScript, built by Vite, with Dexie for storage, in a Capacitor 8
 
 ```sh
 npm install
-npm run dev          # http://localhost:5173
+npm run dev          # http://localhost:5173, with a pretend phone (docs/DEVELOPMENT.md)
 npm run check        # contrast, lint, literal colours, typecheck, unit tests
 npm run android      # build, sync and open Android Studio
 ```

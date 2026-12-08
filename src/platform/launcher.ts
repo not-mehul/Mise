@@ -1,11 +1,11 @@
 // ============================================================
 // The home screen's ways into Mise (LauncherPlugin.java): the icon's
 // long-press shortcuts open a new recipe or the grocery list, and the
-// grocery widget shows what is still to buy. Android only.
+// grocery widget shows what is still to buy.
 // ============================================================
 
 import { registerPlugin } from '@capacitor/core';
-import { isNative } from './output';
+import { fakeWeb } from './fake/web';
 
 export type LauncherScreen = 'new' | 'groceries';
 
@@ -15,13 +15,12 @@ interface LauncherPlugin {
   setGroceries(options: { items: string[] }): Promise<void>;
 }
 
-const Launcher = registerPlugin<LauncherPlugin>('Launcher');
+const Launcher = registerPlugin<LauncherPlugin>('Launcher', fakeWeb('Launcher'));
 
 const screen = (s: string | undefined): LauncherScreen | null => (s === 'new' || s === 'groceries' ? s : null);
 
 /** Calls back when a shortcut or the widget opens Mise, including the one that started it. */
 export async function listenForShortcuts(onOpen: (screen: LauncherScreen) => void): Promise<void> {
-  if (!isNative) return;
   await Launcher.addListener('open', (e) => {
     const s = screen(e.screen);
     if (s) onOpen(s);
@@ -32,6 +31,5 @@ export async function listenForShortcuts(onOpen: (screen: LauncherScreen) => voi
 
 /** The grocery widget's lines. */
 export async function showOnWidget(items: string[]): Promise<void> {
-  if (!isNative) return;
   await Launcher.setGroceries({ items }).catch(() => undefined);
 }

@@ -1,15 +1,16 @@
 name: CI
 
 # One quick job on pull requests and on main: lint, typecheck, unit tests,
-# a production build and the Playwright tests. The Android build and the
-# emulator tests are slow and rarely catch anything the web checks miss, so
-# they run only when asked: Actions → CI → Run workflow → "Android". Every
-# release tag still builds the APK (release.yml).
+# a production build and the Playwright tests, with a picture of every
+# screen kept as an artifact. The Android build and the emulator tests are
+# slow, so they run on release tags (beside the APK build in release.yml)
+# and when asked: Actions → CI → Run workflow → "Android".
 
 on:
   pull_request:
   push:
     branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       android:
@@ -44,10 +45,18 @@ jobs:
           path: |
             playwright-report/
             test-results/
+      # Every screen, menu and sheet in Dusk and Dawn (tests/e2e/screens.spec.ts),
+      # to look over a pull request's changes by eye.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screens
+          path: screenshots/
+          if-no-files-found: ignore
 
   android:
     name: Android build and emulator tests
-    if: github.event_name == 'workflow_dispatch' && inputs.android
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.android)
     runs-on: ubuntu-latest
     needs: check
     timeout-minutes: 40

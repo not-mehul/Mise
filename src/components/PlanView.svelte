@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { searchKeys, showNew } from 'dusk-dawn';
-  import { tick } from 'svelte';
+  import { hold, searchKeys, showNew } from 'dusk-dawn';
+  import { tick, untrack } from 'svelte';
   import Icon from './ui/Icon.svelte';
   // The week planner: what you'll cook on each of the next seven days, and the
   // whole week's ingredients to the grocery list in one go.
@@ -14,6 +14,9 @@
   import AddGroceries from './AddGroceries.svelte';
   import EmptyState from './ui/EmptyState.svelte';
   import Sheet from './ui/Sheet.svelte';
+  import MoreMenu from './ui/MoreMenu.svelte';
+  import PlanDayPicker from './PlanDayPicker.svelte';
+  import Thumb from './Thumb.svelte';
 
   let week = $state(0);
   // The day turns over at midnight with the tab left open, and on coming back to the app.
@@ -39,6 +42,13 @@
   const hasAny = $derived(plan.list.some((e) => library.get(e.recipeId)));
 
   let pickFor = $state<string | null>(null);
+  /** The meal whose actions are open, and the one being moved to another day. */
+  let acting = $state<PlanEntry | null>(null);
+  let moving = $state<PlanEntry | null>(null);
+  let held = $state(0);
+  $effect(() => {
+    if (acting) untrack(() => held++);
+  });
   let query = $state('');
   let adding = $state(false);
   const choices = $derived(library.recipes.filter((r) => !query.trim() || matchesSearch(r, query)).slice(0, 50));
@@ -70,6 +80,14 @@
     const title = library.get(e.recipeId)?.title ?? '';
     const undo = await plan.remove([e.id]);
     ui.notify(t('plan.removed', { title }), 'info', { label: t('action.undo'), run: () => void undo() });
+  }
+
+  async function move(e: PlanEntry, day: string) {
+    if (day === e.date) return;
+    const was = e.date;
+    await plan.move(e.id, day);
+    const title = library.get(e.recipeId)?.title ?? '';
+    ui.notify(t('plan.moved', { title, day: label(day) }), 'success', { label: t('action.undo'), run: () => void plan.move(e.id, was) });
   }
 
   function cook(e: PlanEntry) {
@@ -107,19 +125,25 @@
         <li class="day" class:past={section.day < today}>
           <div class="day-head">
             <h3 class="t-section-label">{label(section.day)}</h3>
-            <button type="button" class="btn btn-muted add" aria-label={t('plan.addTo', { day: label(section.day) })} onclick={() => (pickFor = section.day)}><Icon name="plus" size={16} />{t('action.add')}</button>
+            <button type="button" class="btn-icon add" aria-label={t('plan.addTo', { day: label(section.day) })} title={t('plan.addTo', { day: label(section.day) })} onclick={() => (pickFor = section.day)}><Icon name="plus" size={20} /></button>
           </div>
           {#each section.entries as e (e.id)}
             {@const recipe = library.get(e.recipeId)}
             {#if recipe}
-              <div class="entry" data-entry={e.id}>
-                <button type="button" class="entry-title" onclick={() => ui.openRecipe(recipe.id)}>{recipe.title}</button>
-                {#if e.listed}<span class="chip chip-tag">{t('plan.listed')}</span>{/if}
-                <button type="button" class="btn btn-muted" onclick={() => cook(e)}>{t('plan.cook')}</button>
-                <button type="button" class="btn-icon" aria-label={t('plan.remove', { title: recipe.title })} onclick={() => remove(e)}>
-                  <!-- Lucide "x" -->
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
-                </button>
+              <!-- A meal: hold it, or its ≡, for its actions (style.md §8.24, §8.25). -->
+              <div class="entry" data-entry={e.id} use:hold={() => (acting = e)}>
+                <span class="entry-photo"><Thumb photoId={recipe.photoId} /></span>
+                <span class="entry-text">
+                  <button type="button" class="entry-title" onclick={() => ui.openRecipe(recipe.id)}>{recipe.title}</button>
+                  {#if e.listed || e.servings}
+                    <span class="t-data-small entry-meta">
+                      {#if e.servings}<span>{t('log.servings', { count: e.servings })}</span>{/if}
+                      {#if e.listed}<span>{t('plan.listed')}</span>{/if}
+                    </span>
+                  {/if}
+                </span>
+                <button type="button" class="btn btn-muted entry-cook" onclick={() => cook(e)}>{t('plan.cook')}</button>
+                <button type="button" class="btn-icon" aria-label={t('plan.actionsFor', { title: recipe.title })} title={t('action.more')} aria-haspopup="dialog" onclick={() => (acting = e)}><Icon name="menu" size={20} /></button>
               </div>
               {#if section.day >= today}
                 {#each prepNeeds(recipe) as need (need.stepId)}
@@ -142,12 +166,42 @@
     </label>
     <ul class="choices">
       {#each choices as r (r.id)}
-        <li><button type="button" class="choice" onclick={() => pick(r.id)}>{r.title}</button></li>
+        <li><button type="button" class="choice" onclick={() => pick(r.id)}><span class="choice-photo"><Thumb photoId={r.photoId} /></span><span>{r.title}</span></button></li>
       {:else}
         <li class="t-hint">{t('recipes.noMatch')}</li>
       {/each}
     </ul>
   </Sheet>
+{/if}
+
+{#if acting}
+  {@const e = acting}
+  {@const recipe = library.get(e.recipeId)}
+  {#if recipe}
+    {#key held}
+      <MoreMenu
+        title={recipe.title}
+        onclose={() => (acting = null)}
+        groups={[
+          {
+            rows: [
+              { id: 'btnPlanOpen', icon: 'recipes', label: t('plan.open'), run: () => ui.openRecipe(recipe.id) },
+              { id: 'btnPlanMove', icon: 'calendarPlus', label: t('plan.move'), run: () => (moving = e) },
+              { id: 'btnPlanRemove', icon: 'trash', label: t('plan.takeOff'), danger: true, run: () => void remove(e) },
+            ],
+          },
+        ]}
+      />
+    {/key}
+  {/if}
+{/if}
+
+{#if moving}
+  {@const e = moving}
+  {@const recipe = library.get(e.recipeId)}
+  {#if recipe}
+    <PlanDayPicker {recipe} from={e.date} onpick={(day) => void move(e, day)} onclose={() => (moving = null)} />
+  {/if}
 {/if}
 
 {#if adding}
@@ -187,8 +241,37 @@
   .entry {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    min-height: 48px;
+    gap: var(--space-3);
+    min-height: 64px;
+    margin-top: var(--space-2);
+    padding: var(--space-2);
+    background: var(--panel-bg);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--corner-lg);
+  }
+  .entry-photo,
+  .choice-photo {
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--corner-md);
+    overflow: hidden;
+  }
+  .entry-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .entry-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+    color: var(--text-dim);
+  }
+  .entry-cook {
+    flex-shrink: 0;
+    padding-inline: var(--space-3);
   }
   .prep {
     margin: 0 0 var(--space-2);
@@ -198,8 +281,8 @@
     color: var(--text-heading);
   }
   .entry-title {
-    flex: 1;
     min-width: 0;
+    overflow-wrap: anywhere;
     font: inherit;
     font-family: var(--font-serif);
     font-size: 1.125rem;
@@ -207,7 +290,7 @@
     text-align: left;
     background: none;
     border: 0;
-    padding: var(--space-2) 0;
+    padding: var(--space-1) 0;
     cursor: pointer;
   }
   .choices {
@@ -215,6 +298,9 @@
     margin-top: var(--space-4);
   }
   .choice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
     width: 100%;
     min-height: 48px;
     padding: var(--space-3) 0;

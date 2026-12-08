@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import type {} from '../../src/platform/fake/state';
 import { expect, test, type Page } from '@playwright/test';
 
 const CAPTION = `Crispy chilli oil eggs 🌶️
@@ -98,6 +99,7 @@ Freezes well.`,
   await expect(page.locator('#editCook')).toHaveValue('65');
   await expect(page.locator('#editTags')).toHaveValue('soup, vegan');
   await expect(page.locator('#editMacro-calories')).toHaveValue('320');
+  await page.locator('#stepModeText').click();
   await expect(page.locator('#editSteps')).toHaveValue('Fry the onion for 5 minutes.\nAdd the lentils and 1 l water and simmer for 1 hour.\nSqueeze over the lemon.');
   await expect(page.locator('#editNotes')).toHaveValue('A thick, warming soup.\n\nFreezes well.');
   await expect(page.locator('.unsorted')).toHaveCount(0);
@@ -107,7 +109,8 @@ Freezes well.`,
   await expect(page.locator('.ingredient')).toHaveCount(3);
   await expect(page.locator('.steps .timer')).toHaveText(['5 minutes', '1 hour']);
   // The collection didn't exist, so saving made it and filed the recipe in it.
-  await expect(page.locator('.collections .chip', { hasText: 'Weeknights' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.chip-collection', { hasText: 'Weeknights' })).toBeVisible();
+  await expect(page.locator('#btnCollections')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Example Kitchen').first()).toBeVisible();
 });
 
@@ -121,7 +124,15 @@ test('writes a recipe by hand and asks for what is missing', async ({ page }) =>
   await expect(page.locator('.field-error')).toHaveText('Add at least one ingredient or step.');
   await page.locator('#ingModeText').click();
   await page.locator('#editIngredients').fill('2 slices bread\n1 tomato\nSalt, to taste');
-  await page.locator('#editSteps').fill('Toast the bread.\nRub with tomato and salt.');
+  // Steps as rows: Enter starts the next one, and a grip moves one with ↑ ↓.
+  await page.locator('#btnAddStep').click();
+  await page.keyboard.type('Rub with tomato and salt.');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Toast the bread.');
+  await page.getByRole('button', { name: 'Move Step 2', exact: true }).press('ArrowUp');
+  await expect(page.locator('#stepRows textarea').first()).toHaveValue('Toast the bread.');
+  await expect(page.locator('#stepRows textarea').nth(1)).toHaveValue('Rub with tomato and salt.');
+  await expect(page.getByRole('button', { name: 'Move Step 1', exact: true })).toBeFocused();
   await page.locator('#editTags').fill('breakfast, quick');
   await page.locator('#btnSaveRecipe').click();
   await expect(page.locator('#recipeTitle')).toHaveText('Tomato toast');
@@ -142,9 +153,12 @@ test('writes a recipe by hand and asks for what is missing', async ({ page }) =>
 test('searches, files into collections, and deletes with undo', async ({ page }) => {
   await pasteRecipe(page, 'Lentil soup\nIngredients\n200 g red lentils\n1 onion\nMethod\nSimmer everything for 25 minutes.');
   await page.locator('#btnSaveRecipe').click();
+  await page.locator('#btnCollections').click();
   await page.locator('#newCollection').fill('Weeknights');
   await page.locator('#newCollection').press('Enter');
-  await expect(page.locator('.collections .chip')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.collections input')).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.chip-collection', { hasText: 'Weeknights' })).toBeVisible();
   await page.locator('#btnBack').click();
 
   await pasteRecipe(page, 'Banana bread\nIngredients\n3 bananas\n250 g flour\nMethod\nBake for 1 hour.');
@@ -161,19 +175,27 @@ test('searches, files into collections, and deletes with undo', async ({ page })
   await page.getByRole('radio', { name: 'All' }).click();
 
   await page.locator('#recipeList').getByText('Banana bread').click();
+  await page.locator('#btnMore').click();
   await page.locator('#btnDelete').click();
   await expect(page.locator('#recipeList li')).toHaveCount(1);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.locator('#recipeList li')).toHaveCount(2);
 });
 
+/** The backup the phone saved to Documents (src/platform/fake), as a file to pick. */
+async function savedBackup(page: Page) {
+  await expect(page.locator('.toast')).toContainText('Saved');
+  const [name, data] = await page.evaluate(() => [...window.__mise!.files].find(([path]) => path.endsWith('.zip'))!.map((v) => (typeof v === 'string' ? v : v.data)));
+  return { name: name!.split('/').pop()!, mimeType: 'application/zip', buffer: Buffer.from(data!, 'base64') };
+}
+
 test('exports a backup and imports it again', async ({ page }) => {
   await pasteRecipe(page, 'Flatbread\nIngredients\n250 g flour\n150 ml water\nMethod\nKnead for 5 minutes.');
   await page.locator('#btnSaveRecipe').click();
+  await page.locator('#btnBack').click();
   await page.locator('#tabSettings').click();
-  const download = page.waitForEvent('download');
   await page.locator('#btnBackup').click();
-  const file = await (await download).path();
+  const file = await savedBackup(page);
 
   // A fresh browser profile has nothing; the backup brings the recipe back.
   await page.evaluate(() => indexedDB.deleteDatabase('mise'));
@@ -192,15 +214,16 @@ test('exports a backup and imports it again', async ({ page }) => {
 test('restoring with Replace leaves only what the backup has', async ({ page }) => {
   await pasteRecipe(page, 'Flatbread\nIngredients\n250 g flour\n150 ml water\nMethod\nKnead for 5 minutes.');
   await page.locator('#btnSaveRecipe').click();
+  await page.locator('#btnBack').click();
   await page.locator('#tabSettings').click();
-  const download = page.waitForEvent('download');
   await page.locator('#btnBackup').click();
-  const file = await (await download).path();
+  const file = await savedBackup(page);
   await page.locator('#settingsBack').click();
   await page.locator('#tabRecipes').click();
 
   await pasteRecipe(page, 'Soda bread\nIngredients\n500 g flour\nMethod\nBake for 40 minutes.');
   await page.locator('#btnSaveRecipe').click();
+  await page.locator('#btnBack').click();
   await page.locator('#tabSettings').click();
   await page.locator('#importFile').setInputFiles(file);
   const preview = page.locator('dialog[open]', { hasText: 'Restore this backup?' });
@@ -225,6 +248,7 @@ test('types ingredients as amount and name, with macros per serving', async ({ p
   await page.locator('[id^="ingName"]').last().fill('0% fat yoghurt');
   await page.locator('#ingModeText').click();
   await expect(page.locator('#editIngredients')).toHaveValue('200 g Basmati rice, rinsed\n0% fat yoghurt');
+  await page.locator('.more-fields summary').click();
   await page.locator('#editMacro-calories').fill('450');
   await page.locator('#editMacro-protein').fill('32');
   await page.locator('#btnSaveRecipe').click();
@@ -235,4 +259,28 @@ test('types ingredients as amount and name, with macros per serving', async ({ p
   await expect(page.locator('#recipeMacros')).toContainText('32');
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
+});
+
+test('holding a collection chip renames or deletes it', async ({ page }) => {
+  await pasteRecipe(page, 'Lentil soup\nIngredients\n200 g red lentils\nMethod\nSimmer for 25 minutes.');
+  await page.locator('#btnSaveRecipe').click();
+  await page.locator('#btnCollections').click();
+  await page.locator('#newCollection').fill('Weeknights');
+  await page.locator('#newCollection').press('Enter');
+  await page.keyboard.press('Escape');
+  await page.locator('#btnBack').click();
+
+  // A right click is the same as holding it (style.md §8.25).
+  await page.getByRole('radio', { name: 'Weeknights' }).click({ button: 'right' });
+  await page.locator('#btnCollectionRename').click();
+  await page.locator('#collectionName').fill('Suppers');
+  await page.locator('#btnRenameCollection').click();
+  await expect(page.getByRole('radio', { name: 'Suppers' })).toBeVisible();
+
+  await page.getByRole('radio', { name: 'Suppers' }).click({ button: 'right' });
+  await page.locator('#btnCollectionDelete').click();
+  await expect(page.getByRole('radio', { name: 'Suppers' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('radio', { name: 'Suppers' }).click();
+  await expect(page.locator('#recipeList')).toContainText('Lentil soup');
 });

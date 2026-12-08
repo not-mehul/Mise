@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Matches the web UI's background so there's no white flash on launch. -->
-    <color name="mise_surface">#0F0D0B</color>
+    <!-- The page's background (dusk-dawn --bg-grad-mid), so launch has no flash:
+         Dawn here, Dusk in values-night. -->
+    <color name="mise_surface">#EFE6D8</color>
     <!-- The grocery widget, in dusk-dawn's dusk colours (tokens.css). -->
     <color name="widget_surface">#E614110E</color>
     <color name="widget_heading">#F5ECD9</color>

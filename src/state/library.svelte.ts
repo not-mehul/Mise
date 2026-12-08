@@ -128,6 +128,22 @@ class Library {
     return collection;
   }
 
+  /**
+   * Renames a collection. Refused (false) when the name is empty or another
+   * collection has it already, so two never share a name.
+   */
+  async renameCollection(id: string, name: string, now = new Date()): Promise<boolean> {
+    const clean = name.trim().slice(0, 60);
+    const current = this.collections.find((c) => c.id === id);
+    if (!clean || !current) return false;
+    if (this.collections.some((c) => c.id !== id && c.name.toLowerCase() === clean.toLowerCase())) return false;
+    if (clean === current.name) return true;
+    const next: Collection = { ...current, name: clean, renamedAt: now.toISOString() };
+    await db.collections.put(next);
+    this.collections = this.collections.map((c) => (c.id === id ? next : c)).sort((a, b) => a.name.localeCompare(b.name));
+    return true;
+  }
+
   /** Deletes a collection (its recipes are kept) and returns what puts it back, members and all. */
   async removeCollection(id: string, now = new Date()): Promise<() => Promise<void>> {
     const collection = this.collections.find((c) => c.id === id);
@@ -223,13 +239,22 @@ class Library {
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a working copy for the merge
     const sameAs = new Map<string, string>();
     const added: Collection[] = [];
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a working copy for the merge
+    const renamed = new Map<string, Collection>();
     for (const c of collections) {
-      if (goneIds.has(c.id) || this.collections.some((x) => x.id === c.id)) continue;
+      if (goneIds.has(c.id)) continue;
+      const ours = this.collections.find((x) => x.id === c.id);
+      if (ours) {
+        // Renamed on the other phone since: its name wins, unless another of ours has it.
+        const clash = this.collections.some((x) => x.id !== c.id && x.name.toLowerCase() === c.name.toLowerCase());
+        if ((c.renamedAt ?? '') > (ours.renamedAt ?? '') && c.name !== ours.name && !clash) renamed.set(c.id, { ...ours, name: c.name, renamedAt: c.renamedAt });
+        continue;
+      }
       const twin = [...this.collections, ...added].find((x) => x.name.toLowerCase() === c.name.toLowerCase());
       if (twin) sameAs.set(c.id, twin.id);
       else added.push(c);
     }
-    const kept = this.collections.filter((c) => !goneIds.has(c.id));
+    const kept = this.collections.filter((c) => !goneIds.has(c.id)).map((c) => renamed.get(c.id) ?? c);
     const fix = (r: Recipe): Recipe => {
       const ids = [...new Set(r.collectionIds.map((id) => sameAs.get(id) ?? id))].filter((id) => !goneIds.has(id));
       return ids.length === r.collectionIds.length && ids.every((id, i) => id === r.collectionIds[i]) ? r : { ...r, collectionIds: ids };
@@ -241,6 +266,7 @@ class Library {
     const dropped: string[] = [];
     await db.transaction('rw', db.recipes, db.collections, db.photos, async () => {
       for (const c of added) await db.collections.put(c);
+      for (const c of renamed.values()) await db.collections.put(c);
       for (const c of this.collections) if (goneIds.has(c.id)) await db.collections.delete(c.id);
       for (const r of recipes) {
         const gone = tombstones.at(r.id);

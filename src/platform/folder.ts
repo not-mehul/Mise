@@ -4,6 +4,7 @@
 // ============================================================
 
 import { registerPlugin } from '@capacitor/core';
+import { fakeWeb } from './fake/web';
 
 export interface SyncFolderIO {
   pick(): Promise<{ uri?: string; name?: string }>;
@@ -13,4 +14,4 @@ export interface SyncFolderIO {
   write(options: { uri: string; file: string; data: string }): Promise<{ modified?: number }>;
 }
 
-export const FolderSync = registerPlugin<SyncFolderIO>('FolderSync');
+export const FolderSync = registerPlugin<SyncFolderIO>('FolderSync', fakeWeb('FolderSync'));

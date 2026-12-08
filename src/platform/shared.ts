@@ -5,9 +5,9 @@
 // ============================================================
 
 import { registerPlugin } from '@capacitor/core';
+import { fakeWeb } from './fake/web';
 import { findUrl, isOnlyUrl } from '../import/web';
 import { base64ToBytes } from '../lib/base64';
-import { isNative } from './output';
 
 export interface RawShare {
   text?: string;
@@ -22,7 +22,7 @@ interface ShareIntakePlugin {
   addListener(event: 'shared', listener: (share: RawShare) => void): Promise<{ remove: () => Promise<void> }>;
 }
 
-const ShareIntake = registerPlugin<ShareIntakePlugin>('ShareIntake');
+const ShareIntake = registerPlugin<ShareIntakePlugin>('ShareIntake', fakeWeb('ShareIntake'));
 
 /** `ask`: the link came from another app's mise:// link, so it is shown before Mise fetches it. */
 export type Incoming = { kind: 'link'; url: string; ask?: boolean } | { kind: 'text'; text: string } | { kind: 'photos'; photos: Blob[] };
@@ -47,7 +47,6 @@ export function readShare(share: RawShare): Incoming | null {
 }
 
 export async function listenForShares(onShare: (share: RawShare) => void): Promise<void> {
-  if (!isNative) return;
   await ShareIntake.addListener('shared', onShare);
   const { share } = await ShareIntake.getPending().catch(() => ({ share: undefined }));
   if (share) onShare(share);

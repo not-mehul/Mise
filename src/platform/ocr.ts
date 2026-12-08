@@ -1,12 +1,11 @@
 // ============================================================
 // Text in photos, read on the phone by ML Kit (TextRecognitionPlugin.java).
-// The web build has no recogniser; it says so and offers paste instead.
 // ============================================================
 
 import { registerPlugin } from '@capacitor/core';
+import { fakeWeb } from './fake/web';
 import { bytesToBase64 } from '../lib/base64';
 import type { TextBlock } from '../import/photo';
-import { isNative } from './output';
 
 interface Recognised {
   width: number;
@@ -18,9 +17,7 @@ interface TextRecognitionPlugin {
   read(options: { image: string }): Promise<Recognised>;
 }
 
-const TextRecognition = registerPlugin<TextRecognitionPlugin>('TextRecognition');
-
-export const canReadPhotos = isNative;
+const TextRecognition = registerPlugin<TextRecognitionPlugin>('TextRecognition', fakeWeb('TextRecognition'));
 
 /** Large enough for small print, small enough to pass to the recogniser quickly. */
 const OCR_SIDE = 2000;

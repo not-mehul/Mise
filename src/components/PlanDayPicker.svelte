@@ -1,17 +1,36 @@
 <script lang="ts">
-  // "Plan it": puts a recipe on one of the next fourteen days.
-  import { dayDate, planDays } from '../domain/plan';
+  // "Plan it", or moving a meal: the next two weeks as a strip of days, each
+  // with a dot for every meal already on it.
+  import { dayDate, isoDay, planDays } from '../domain/plan';
   import type { Recipe } from '../domain/recipe';
   import { locale, t } from '../i18n/index.svelte';
   import { plan } from '../state/plan.svelte';
   import { ui } from '../state/ui.svelte';
   import Sheet from './ui/Sheet.svelte';
 
-  let { recipe, servings, onclose }: { recipe: Recipe; servings: number | null; onclose: () => void } = $props();
+  interface Props {
+    recipe: Recipe;
+    servings?: number | null;
+    /** Moving a planned meal: the day it is on now, and what to do with the new one. */
+    from?: string;
+    onpick?: (day: string) => void;
+    onclose: () => void;
+  }
+
+  let { recipe, servings = null, from, onpick, onclose }: Props = $props();
   const days = planDays(new Date(), 14);
-  const label = (day: string) => dayDate(day).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'short' });
+  const today = isoDay(new Date());
+  const weeks = [days.slice(0, 7), days.slice(7)];
+  const label = (day: string) => dayDate(day).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const weekday = (day: string) => dayDate(day).toLocaleDateString(locale(), { weekday: 'short' });
+  const month = (day: string) => dayDate(day).toLocaleDateString(locale(), { month: 'long' });
 
   async function pick(day: string) {
+    if (onpick) {
+      onpick(day);
+      onclose();
+      return;
+    }
     const entry = await plan.add(recipe.id, day, servings);
     onclose();
     ui.notify(t('plan.added', { title: recipe.title, day: label(day) }), 'success', {
@@ -21,37 +40,99 @@
   }
 </script>
 
-<Sheet title={t('plan.pickDay')} {onclose}>
-  <ul class="days" id="planDays">
-    {#each days as day, i (day)}
-      {@const count = plan.list.filter((e) => e.date === day).length}
-      <li>
-        <button type="button" class="day" onclick={() => pick(day)}>
-          <span>{i === 0 ? t('plan.today') : i === 1 ? t('plan.tomorrow') : label(day)}</span>
-          {#if count}<span class="t-hint">{t('plan.planned', { count })}</span>{/if}
-        </button>
-      </li>
+<Sheet title={from ? t('plan.moveTo') : t('plan.pickDay')} {onclose}>
+  <div class="weeks" id="planDays">
+    {#each weeks as week, w (w)}
+      <section aria-label={w === 0 ? t('plan.thisWeek') : t('plan.nextWeekLabel')}>
+        <h3 class="t-section-label">{w === 0 ? t('plan.thisWeek') : t('plan.nextWeekLabel')} · {month(week[0]!)}</h3>
+        <ul class="strip">
+          {#each week as day (day)}
+            {@const count = plan.list.filter((e) => e.date === day).length}
+            <li>
+              <button
+                type="button"
+                class="day"
+                class:today={day === today}
+                aria-current={day === from ? 'date' : undefined}
+                onclick={() => pick(day)}
+              >
+                <!-- Read out in full; the tile shows the short form. -->
+                <span class="visually-hidden">{day === today ? `${t('plan.today')}, ${label(day)}` : label(day)}{count ? `, ${t('plan.planned', { count })}` : ''}</span>
+                <span class="weekday" aria-hidden="true">{weekday(day)}</span>
+                <span class="date" aria-hidden="true">{dayDate(day).getDate()}</span>
+                <span class="dots" aria-hidden="true">{#each [...Array(Math.min(count, 3)).keys()] as i (i)}<span class="dot"></span>{/each}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </section>
     {/each}
-  </ul>
+  </div>
 </Sheet>
 
 <style>
-  .days {
+  .weeks {
+    display: grid;
+    gap: var(--space-5);
+  }
+  h3 {
+    margin: 0 0 var(--space-2);
+  }
+  .strip {
     list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr));
+    gap: var(--space-1);
   }
   .day {
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
     align-items: center;
+    gap: 2px;
     width: 100%;
-    min-height: 52px;
-    padding: var(--space-3) 0;
+    min-height: 72px;
+    padding: var(--space-2) 0;
     font: inherit;
     color: var(--text-strong);
-    text-align: left;
-    background: none;
-    border: 0;
-    border-bottom: 1px solid var(--border-faint);
+    background: var(--chip-bg);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--corner-md);
     cursor: pointer;
+    transition: background-color var(--dur-hover);
+  }
+  .day:hover {
+    background: var(--chip-bg-hover);
+  }
+  .day.today {
+    border-color: var(--accent-amber);
+  }
+  .day[aria-current='date'] {
+    background: rgba(var(--accent-amber-rgb), 0.16);
+  }
+  .weekday {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .date {
+    font-family: var(--font-serif);
+    font-size: 1.375rem;
+    line-height: 1.1;
+    color: var(--text-heading);
+  }
+  .dots {
+    display: flex;
+    gap: 3px;
+    min-height: 5px;
+  }
+  .dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent-amber);
   }
 </style>

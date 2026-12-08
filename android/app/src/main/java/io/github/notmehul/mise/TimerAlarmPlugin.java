@@ -219,7 +219,6 @@ public class TimerAlarmPlugin extends Plugin {
 
     /** A high-importance channel that rings on the alarm stream, so it sounds with media muted. */
     static void ensureChannel(Context context, String name, String description) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = manager(context);
         if (nm.getNotificationChannel(OLD_CHANNEL) != null) nm.deleteNotificationChannel(OLD_CHANNEL);
         NotificationChannel channel = nm.getNotificationChannel(CHANNEL);
