@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The page's background (dusk-dawn --bg-grad-mid), so launch has no flash:
+    <!-- The page's background (the dusk-dawn token bg-grad-mid), so launch has no flash:
          Dawn here, Dusk in values-night. -->
     <color name="mise_surface">#EFE6D8</color>
     <!-- The grocery widget, in dusk-dawn's dusk colours (tokens.css). -->
