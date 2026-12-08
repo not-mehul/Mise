@@ -132,8 +132,7 @@ test('read aloud and the volume key setting live in Settings', async ({ page }) 
   await expect(page.locator('#switchReadAloud')).toHaveAttribute('aria-checked', 'false');
   await page.locator('#switchReadAloud').click();
   await expect(page.locator('#switchReadAloud')).toHaveAttribute('aria-checked', 'true');
-  // Volume keys exist only on Android.
-  await expect(page.locator('#switchVolumeKeys')).toHaveCount(0);
+  await expect(page.locator('#switchVolumeKeys')).toHaveAttribute('aria-checked', 'true');
   // Back returns to the recipe Settings was opened from.
   await page.locator('#settingsBack').click();
   await page.locator('#btnCook').click();

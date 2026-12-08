@@ -80,7 +80,7 @@
 
   async function share() {
     const text = listToText(groceries.list, t('groceries.label'), (a) => t(aisleKey(a)), locale());
-    if ((await shareText(t('groceries.label'), text)) === 'copied') ui.notify(t('groceries.copied'), 'success');
+    await shareText(t('groceries.label'), text);
   }
 
   // Ticking off the last thing on the list is worth a small cheer.

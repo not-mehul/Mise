@@ -1,5 +1,6 @@
 package io.github.notmehul.mise;
 
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import com.getcapacitor.BridgeActivity;
@@ -25,6 +26,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LauncherPlugin.class);
         registerPlugin(HandsFreePlugin.class);
         super.onCreate(savedInstanceState);
+        // Show the window's background (Dusk or Dawn, values-night) until the page paints.
+        if (getBridge() != null) getBridge().getWebView().setBackgroundColor(Color.TRANSPARENT);
     }
 
     @Override

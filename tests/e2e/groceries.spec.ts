@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import type {} from '../../src/platform/fake/state';
 import { expect, test, type Page } from '@playwright/test';
 
 const PANCAKES = `Pancakes
@@ -113,13 +114,7 @@ test('types items, moves one to another aisle and remembers it', async ({ page }
   await expect(page.locator('#staplesList')).toContainText('rice');
 });
 
-test('shares what is left as text', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.addInitScript(() => {
-    // Headless Chromium has no share sheet; Mise falls back to the clipboard.
-    Object.defineProperty(navigator, 'share', { value: undefined });
-  });
-  await page.reload();
+test('shares what is left as text', async ({ page }) => {
   await page.locator('#tabGroceries').click();
   for (const item of ['2 lemons', '200 g butter', 'bread']) {
     await page.locator('#groceryInput').fill(item);
@@ -127,6 +122,6 @@ test('shares what is left as text', async ({ page, context }) => {
   }
   await page.locator('[data-key="bread"] input').check();
   await page.locator('#btnShareList').click();
-  await expect(page.locator('.toast')).toContainText('List copied');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Grocery list\n\nFruit and veg\n- 2 lemons\n\nDairy and eggs\n- 200 g butter');
+  // What went to the phone's share sheet (src/platform/fake).
+  await expect.poll(() => page.evaluate(() => window.__mise?.shared.at(-1)?.text)).toBe('Grocery list\n\nFruit and veg\n- 2 lemons\n\nDairy and eggs\n- 200 g butter');
 });

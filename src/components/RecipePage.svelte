@@ -45,8 +45,7 @@
   ];
 
   async function share() {
-    const result = await shareText(recipe.title, recipeMarkdown(recipe));
-    if (result === 'copied') ui.notify(t('recipe.copied'), 'success');
+    await shareText(recipe.title, recipeMarkdown(recipe));
   }
 
   async function remove() {

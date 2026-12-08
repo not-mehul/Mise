@@ -13,7 +13,6 @@ import { importLink, normaliseUrl, type LinkResult } from '../import/web';
 import { base64ToBytes } from '../lib/base64';
 import { processPhoto } from '../platform/images';
 import { recognise } from '../platform/ocr';
-import { isNative } from '../platform/output';
 import { library } from './library.svelte';
 
 /** A recipe already saved from this link, if there is one. */
@@ -24,13 +23,9 @@ export function savedFrom(url: string): Recipe | undefined {
 
 async function download(url: string): Promise<Blob | null> {
   try {
-    if (isNative) {
-      const res = await CapacitorHttp.get({ url, responseType: 'blob', connectTimeout: 15000, readTimeout: 15000 });
-      if (res.status < 200 || res.status >= 300 || typeof res.data !== 'string') return null;
-      return new Blob([base64ToBytes(res.data) as BlobPart]);
-    }
-    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-    return res.ok ? await res.blob() : null;
+    const res = await CapacitorHttp.get({ url, responseType: 'blob', connectTimeout: 15000, readTimeout: 15000 });
+    if (res.status < 200 || res.status >= 300 || typeof res.data !== 'string') return null;
+    return new Blob([base64ToBytes(res.data) as BlobPart]);
   } catch {
     return null;
   }

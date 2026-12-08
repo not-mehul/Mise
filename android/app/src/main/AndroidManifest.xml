@@ -24,6 +24,7 @@
     <!-- Auto Backup (Google account) copies the recipe library, which lives
          in the WebView's IndexedDB. -->
     <application
+        android:localeConfig="@xml/locales_config"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

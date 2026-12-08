@@ -11,7 +11,6 @@ import { selectTick, successTick, tick } from './platform/device';
 import { listenForLinks } from './platform/incoming';
 import { listenForShortcuts } from './platform/launcher';
 import { listenForAlarms, listenForPrepReminders } from './platform/notify';
-import { isNative } from './platform/output';
 import { listenForShares, readShare, sharedFile } from './platform/shared';
 import { applyTheme } from './platform/theme.svelte';
 import { groceries } from './state/groceries.svelte';
@@ -48,44 +47,42 @@ async function start(): Promise<void> {
     await plan.dropOrphans((id) => !!library.get(id)).catch((err) => console.warn('Tidying the plan failed:', err));
   }
 
-  if (isNative) {
-    // Android back: close the topmost overlay, then return to Recipes, then exit (style.md §14).
-    void CapacitorApp.addListener('backButton', () => {
-      if (dismissOverlay()) return;
-      if (!ui.back()) void CapacitorApp.exitApp();
-    });
-    void CapacitorApp.addListener('resume', () => {
-      void autoBackupIfDue();
-      void sync.now();
-    });
-    // Leaving Mise writes the sync folder's copy, so another phone sees the change.
-    void CapacitorApp.addListener('pause', () => void sync.push());
+  // Android back: close the topmost overlay, then return to Recipes, then exit (style.md §14).
+  void CapacitorApp.addListener('backButton', () => {
+    if (dismissOverlay()) return;
+    if (!ui.back()) void CapacitorApp.exitApp();
+  });
+  void CapacitorApp.addListener('resume', () => {
+    void autoBackupIfDue();
     void sync.now();
-    // The icon's shortcuts and the grocery widget.
-    void listenForShortcuts((screen) => {
-      if (screen === 'groceries') ui.go('groceries');
-      else ui.newRecipe();
-    });
-    keepWidgetCurrent();
-    // A timer's alarm opened from the notification: back to its step.
-    void listenForAlarms((alarm) => timers.opened(alarm));
-    void timers.rearm();
-    // Prep-ahead reminders for planned meals; opening one shows the recipe.
-    keepPrepRemindersCurrent();
-    void listenForPrepReminders((recipeId) => ui.openRecipe(recipeId));
-    // mise:// links from the other apps (style.md §14.1).
-    void listenForLinks((link) => ui.openLink(link));
-    // "Share to Mise" from other apps: a link, a caption or photos.
-    void listenForShares((share) => {
-      const file = sharedFile(share);
-      if (file) {
-        void importBytes(file.bytes, file.name, true).then((r) => r && ui.notify(r.message, r.ok ? 'success' : 'error'));
-        return;
-      }
-      const incoming = readShare(share);
-      if (incoming) ui.importFrom(incoming);
-    });
-  }
+  });
+  // Leaving Mise writes the sync folder's copy, so another phone sees the change.
+  void CapacitorApp.addListener('pause', () => void sync.push());
+  void sync.now();
+  // The icon's shortcuts and the grocery widget.
+  void listenForShortcuts((screen) => {
+    if (screen === 'groceries') ui.go('groceries');
+    else ui.newRecipe();
+  });
+  keepWidgetCurrent();
+  // A timer's alarm opened from the notification: back to its step.
+  void listenForAlarms((alarm) => timers.opened(alarm));
+  void timers.rearm();
+  // Prep-ahead reminders for planned meals; opening one shows the recipe.
+  keepPrepRemindersCurrent();
+  void listenForPrepReminders((recipeId) => ui.openRecipe(recipeId));
+  // mise:// links from the other apps (style.md §14.1).
+  void listenForLinks((link) => ui.openLink(link));
+  // "Share to Mise" from other apps: a link, a caption or photos.
+  void listenForShares((share) => {
+    const file = sharedFile(share);
+    if (file) {
+      void importBytes(file.bytes, file.name, true).then((r) => r && ui.notify(r.message, r.ok ? 'success' : 'error'));
+      return;
+    }
+    const incoming = readShare(share);
+    if (incoming) ui.importFrom(incoming);
+  });
   void autoBackupIfDue();
 }
 

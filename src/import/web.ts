@@ -7,7 +7,6 @@
 // ============================================================
 
 import { CapacitorHttp } from '@capacitor/core';
-import { isNative } from '../platform/output';
 import { jsonLd, mainText, meta, pageTitle } from './html';
 import { captionFromEmbed, captionFromPage, instagramUrls, isInstagram } from './instagram';
 import { draftFromSchema, findRecipe, microdataRecipe } from './schema';
@@ -23,15 +22,11 @@ export type LinkResult =
 const UA = 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36';
 const TIMEOUT_MS = 15000;
 
-/** A page's HTML, or null. Native requests skip CORS; the web build can only read pages that allow it. */
+/** A page's HTML, or null. Requests go through the phone, so pages need not allow other sites (CORS). */
 export async function fetchPage(url: string): Promise<string | null> {
   try {
-    if (isNative) {
-      const res = await CapacitorHttp.get({ url, headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,application/json' }, responseType: 'text', connectTimeout: TIMEOUT_MS, readTimeout: TIMEOUT_MS });
-      return res.status >= 200 && res.status < 300 && typeof res.data === 'string' ? res.data : null;
-    }
-    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    return res.ok ? await res.text() : null;
+    const res = await CapacitorHttp.get({ url, headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,application/json' }, responseType: 'text', connectTimeout: TIMEOUT_MS, readTimeout: TIMEOUT_MS });
+    return res.status >= 200 && res.status < 300 && typeof res.data === 'string' ? res.data : null;
   } catch {
     return null;
   }

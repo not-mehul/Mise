@@ -5,7 +5,6 @@ const config: CapacitorConfig = {
   appName: 'Mise',
   webDir: 'dist',
   // WebView background before the page paints: Dusk's --bg-grad-mid (style.md §14).
-  backgroundColor: '#0f0d0b',
   android: {
     allowMixedContent: false,
     // Android System WebView updates through the Play Store; 111 (early 2023)

@@ -10,9 +10,8 @@ import { loadPlace } from './cookPlace';
 import { extendTimer, normaliseTimers, notifyIdFor, pauseTimer, resumeTimer, startTimer, timeLeft, type Timer, type TimerInput } from '../domain/timers';
 import { formatDuration } from '../domain/steps';
 import { t } from '../i18n/index.svelte';
-import { buzz, chime } from '../platform/device';
+import { buzz } from '../platform/device';
 import { alarmsReady, cancelAlarm, scheduleAlarm, type OpenedAlarm } from '../platform/notify';
-import { isNative } from '../platform/output';
 import { library } from './library.svelte';
 import { ui } from './ui.svelte';
 
@@ -34,8 +33,6 @@ class Timers {
   private salt = 0;
   private warned = false;
   /** Rung timers still chiming in the browser, until they are answered or a minute passes. */
-  private ringing = new Set<string>();
-  private ringer: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
     this.schedule();
@@ -56,7 +53,7 @@ class Timers {
     this.set([...this.list, timer]);
     const allowed = await alarmsReady(t('timer.channel'), t('timer.channelHint'));
     // Without notifications a timer can't ring once the screen is off: say so, once a session.
-    if (!allowed && isNative && !this.warned) {
+    if (!allowed && !this.warned) {
       this.warned = true;
       ui.notify(t('timer.noAlarm'), 'error');
     }
@@ -75,7 +72,6 @@ class Timers {
   /** The person opened a timer's alarm: back to cooking mode at the step that set it. */
   opened(alarm: OpenedAlarm): void {
     const timer = this.list.find((tm) => tm.notifyId === alarm.id);
-    this.hush(timer?.id);
     const recipe = library.get(alarm.recipeId);
     // Back at the servings it was being cooked for.
     const place = recipe ? resumePlace(loadPlace(), recipe.id, cookPages(recipe).length) : null;
@@ -97,7 +93,6 @@ class Timers {
     const timer = this.list.find((tm) => tm.id === id);
     if (!timer) return;
     const next = extendTimer(timer, seconds, Date.now());
-    this.hush(id);
     this.replace(next);
     await cancelAlarm(next.notifyId);
     if (next.endsAt !== null) await this.alarm(next);
@@ -107,7 +102,6 @@ class Timers {
   async stop(id: string): Promise<void> {
     const timer = this.list.find((tm) => tm.id === id);
     if (!timer) return;
-    this.hush(id);
     this.set(this.list.filter((tm) => tm.id !== id));
     await cancelAlarm(timer.notifyId);
   }
@@ -126,27 +120,9 @@ class Timers {
     });
   }
 
-  /** Stops the browser chime for one timer, or for all of them. */
-  private hush(id?: string): void {
-    if (id) this.ringing.delete(id);
-    else this.ringing.clear();
-    if (!this.ringing.size && this.ringer) {
-      clearInterval(this.ringer);
-      this.ringer = undefined;
-    }
-  }
-
-  private ring(ids: string[]): void {
+  /** The phone's alarm rings, with Mise open or not; here it only buzzes once more. */
+  private ring(): void {
     buzz();
-    // On the phone the alarm rings, with Mise open or not; a browser chimes until it is answered.
-    if (isNative) return;
-    for (const id of ids) this.ringing.add(id);
-    chime();
-    const until = Date.now() + 60_000;
-    this.ringer ??= setInterval(() => {
-      if (Date.now() > until) this.hush();
-      else chime();
-    }, 3000);
   }
 
   private replace(timer: Timer): void {
@@ -179,7 +155,7 @@ class Timers {
     const rung = this.list.filter((tm) => !tm.done && tm.endsAt !== null && tm.endsAt <= this.now);
     if (!rung.length) return;
     this.set(this.list.map((tm) => (rung.includes(tm) ? { ...tm, done: true } : tm)));
-    this.ring(rung.map((tm) => tm.id));
+    this.ring();
     for (const tm of rung) {
       ui.notify(t('timer.done', { label: tm.label, title: this.title(tm) }), 'info', {
         label: t('action.stop'),

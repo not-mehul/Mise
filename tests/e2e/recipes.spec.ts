@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import type {} from '../../src/platform/fake/state';
 import { expect, test, type Page } from '@playwright/test';
 
 const CAPTION = `Crispy chilli oil eggs 🌶️
@@ -167,13 +168,19 @@ test('searches, files into collections, and deletes with undo', async ({ page })
   await expect(page.locator('#recipeList li')).toHaveCount(2);
 });
 
+/** The backup the phone saved to Documents (src/platform/fake), as a file to pick. */
+async function savedBackup(page: Page) {
+  await expect(page.locator('.toast')).toContainText('Saved');
+  const [name, data] = await page.evaluate(() => [...window.__mise!.files].find(([path]) => path.endsWith('.zip'))!.map((v) => (typeof v === 'string' ? v : v.data)));
+  return { name: name!.split('/').pop()!, mimeType: 'application/zip', buffer: Buffer.from(data!, 'base64') };
+}
+
 test('exports a backup and imports it again', async ({ page }) => {
   await pasteRecipe(page, 'Flatbread\nIngredients\n250 g flour\n150 ml water\nMethod\nKnead for 5 minutes.');
   await page.locator('#btnSaveRecipe').click();
   await page.locator('#tabSettings').click();
-  const download = page.waitForEvent('download');
   await page.locator('#btnBackup').click();
-  const file = await (await download).path();
+  const file = await savedBackup(page);
 
   // A fresh browser profile has nothing; the backup brings the recipe back.
   await page.evaluate(() => indexedDB.deleteDatabase('mise'));
@@ -193,9 +200,8 @@ test('restoring with Replace leaves only what the backup has', async ({ page }) 
   await pasteRecipe(page, 'Flatbread\nIngredients\n250 g flour\n150 ml water\nMethod\nKnead for 5 minutes.');
   await page.locator('#btnSaveRecipe').click();
   await page.locator('#tabSettings').click();
-  const download = page.waitForEvent('download');
   await page.locator('#btnBackup').click();
-  const file = await (await download).path();
+  const file = await savedBackup(page);
   await page.locator('#settingsBack').click();
   await page.locator('#tabRecipes').click();
 

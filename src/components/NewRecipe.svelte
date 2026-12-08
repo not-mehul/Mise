@@ -6,7 +6,6 @@
   import { emptyDraft, type Recipe, type RecipeDraft } from '../domain/recipe';
   import { t, type MessageKey } from '../i18n/index.svelte';
   import { findUrl, isOnlyUrl } from '../import/web';
-  import { canReadPhotos } from '../platform/ocr';
   import { fromLink, fromPhotos, fromText, savedFrom } from '../state/importer';
   import { library } from '../state/library.svelte';
   import { ui } from '../state/ui.svelte';
@@ -129,10 +128,6 @@
   }
 
   async function readPhotos() {
-    if (!canReadPhotos) {
-      step = 'photos';
-      return;
-    }
     if (!photos.length) {
       step = 'photos';
       error = t('new.photosEmpty');
@@ -238,35 +233,22 @@
       </div>
     </form>
   {:else if step === 'photos'}
-    {#if canReadPhotos}
-      <div class="field">
-        <span class="t-field-label">{t('new.photosLabel')}</span>
-        <label class="btn btn-muted pick">
-          {photos.length ? t('new.photosMore') : t('new.photosPick')}
-          <input class="visually-hidden" id="photoInput" type="file" accept="image/*" multiple onchange={(e) => pick(e.currentTarget)} />
-        </label>
-        {#if error}
-          <p class="field-error">{error}</p>
-        {:else}
-          <p class="field-hint" id="photoCount">{photos.length ? t('new.photosCount', { count: photos.length }) : t('new.photosHint')}</p>
-        {/if}
-      </div>
-      <div class="btn-row actions">
-        <button type="button" class="btn btn-muted" onclick={() => ((photos = []), go('choose'))}>{t('action.back')}</button>
-        <button type="button" class="btn btn-primary" id="btnReadPhotos" disabled={!photos.length} onclick={() => void readPhotos()}>{t('new.read')}</button>
-      </div>
-    {:else}
-      <div class="notice" id="photosWebNotice">
-        <div class="notice-text">
-          <p class="notice-title">{t('new.photosAndroid')}</p>
-          <p class="notice-detail">{t('new.photosAndroidHint')}</p>
-        </div>
-      </div>
-      <div class="btn-row actions">
-        <button type="button" class="btn btn-muted" onclick={() => go('choose')}>{t('action.back')}</button>
-        <button type="button" class="btn btn-primary" onclick={() => go('paste')}>{t('new.paste')}</button>
-      </div>
-    {/if}
+    <div class="field">
+      <span class="t-field-label">{t('new.photosLabel')}</span>
+      <label class="btn btn-muted pick">
+        {photos.length ? t('new.photosMore') : t('new.photosPick')}
+        <input class="visually-hidden" id="photoInput" type="file" accept="image/*" multiple onchange={(e) => pick(e.currentTarget)} />
+      </label>
+      {#if error}
+        <p class="field-error">{error}</p>
+      {:else}
+        <p class="field-hint" id="photoCount">{photos.length ? t('new.photosCount', { count: photos.length }) : t('new.photosHint')}</p>
+      {/if}
+    </div>
+    <div class="btn-row actions">
+      <button type="button" class="btn btn-muted" onclick={() => ((photos = []), go('choose'))}>{t('action.back')}</button>
+      <button type="button" class="btn btn-primary" id="btnReadPhotos" disabled={!photos.length} onclick={() => void readPhotos()}>{t('new.read')}</button>
+    </div>
   {:else}
     {#if pasteReason}
       <div class="notice paste-reason" id="pasteReason">
