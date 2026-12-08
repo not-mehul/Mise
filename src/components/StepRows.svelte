@@ -155,6 +155,18 @@
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     margin-top: var(--space-2);
   }
+  /* With large text the box gets the room; the number stays in its name. */
+  .steps-field {
+    container-type: inline-size;
+  }
+  @container (max-width: 20rem) {
+    .rows li:not(.heading) {
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+    }
+    .number {
+      display: none;
+    }
+  }
   .dd-grip {
     color: var(--text-faint);
   }

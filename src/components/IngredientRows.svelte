@@ -145,7 +145,7 @@
   }
   .cols {
     display: grid;
-    grid-template-columns: 44px minmax(5.5rem, 30%) 1fr 44px;
+    grid-template-columns: 44px minmax(0, 0.45fr) minmax(0, 1fr) 44px;
     gap: var(--space-1);
     font-size: 0.75rem;
   }
@@ -157,7 +157,7 @@
   }
   .rows li {
     display: grid;
-    grid-template-columns: 44px minmax(5.5rem, 30%) 1fr 44px;
+    grid-template-columns: 44px minmax(0, 0.45fr) minmax(0, 1fr) 44px;
     gap: var(--space-1);
     align-items: center;
     border-radius: var(--corner-md);
@@ -165,6 +165,32 @@
   .rows li.heading {
     grid-template-columns: 44px 1fr 44px;
     margin-top: var(--space-2);
+  }
+  /* With large text there isn't room for amount and name side by side: the
+     amount goes above its ingredient. (rem here is the reader's text size.) */
+  .ingredients-field {
+    container-type: inline-size;
+  }
+  @container (max-width: 20rem) {
+    .cols {
+      display: none;
+    }
+    .rows li:not(.heading) {
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+      grid-template-areas: 'grip amount remove' 'grip name remove';
+    }
+    .rows li:not(.heading) > .dd-grip {
+      grid-area: grip;
+    }
+    .rows li:not(.heading) > .amount {
+      grid-area: amount;
+    }
+    .rows li:not(.heading) > .name {
+      grid-area: name;
+    }
+    .rows li:not(.heading) > :last-child {
+      grid-area: remove;
+    }
   }
   .rows li:global(.is-dragging) {
     background: var(--modal-bg);

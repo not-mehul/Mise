@@ -1,8 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// End-to-end tests run the production web build in Chromium at phone size.
-// In the browser the app stores data in IndexedDB (via @capacitor/filesystem)
-// and exports by download, so the full UI can be exercised without a device.
+// End-to-end tests run the app's "harness" build (vite --mode harness) in
+// Chromium at phone size. Mise is Android only: in that build the native
+// plugins are faked (src/platform/fake), so the page runs the same code a
+// phone runs, and tests read and drive the pretend phone via window.__mise.
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,

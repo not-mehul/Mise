@@ -145,11 +145,21 @@ test("a planned meal shows the steps to start ahead", async ({ page }) => {
   );
 });
 
-test("every tab fits with text at 200%", async ({ page }) => {
+test("every screen fits with text at 200%", async ({ page }) => {
   await saveRecipe(page, BEANS);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   await fits(page, "recipe");
+  await page.locator("#btnMore").click();
+  await fits(page, "the recipe's More menu");
+  await page.keyboard.press("Escape");
+  await page.locator("#btnEdit").click();
+  await fits(page, "editor");
+  await page.locator("#btnEditorBack").click();
+  await page.locator("#btnCook").click();
+  await page.locator("#btnNextStep").click();
+  await fits(page, "cooking mode");
+  await page.locator("#btnCookClose").click();
   await page.locator("#btnBack").click();
   await page.locator("#btnWhatCanICook").click();
   await fits(page, "recipes");

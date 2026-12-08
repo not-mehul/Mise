@@ -54,9 +54,10 @@
                 class="day"
                 class:today={day === today}
                 aria-current={day === from ? 'date' : undefined}
-                aria-label={`${day === today ? t('plan.today') : label(day)}${count ? `, ${t('plan.planned', { count })}` : ''}`}
                 onclick={() => pick(day)}
               >
+                <!-- Read out in full; the tile shows the short form. -->
+                <span class="visually-hidden">{day === today ? `${t('plan.today')}, ${label(day)}` : label(day)}{count ? `, ${t('plan.planned', { count })}` : ''}</span>
                 <span class="weekday" aria-hidden="true">{weekday(day)}</span>
                 <span class="date" aria-hidden="true">{dayDate(day).getDate()}</span>
                 <span class="dots" aria-hidden="true">{#each [...Array(Math.min(count, 3)).keys()] as i (i)}<span class="dot"></span>{/each}</span>

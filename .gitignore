@@ -27,3 +27,6 @@ keystore.properties
 # Test output
 test-results/
 playwright-report/
+
+# Screens saved by tests/e2e/screens.spec.ts
+screenshots/

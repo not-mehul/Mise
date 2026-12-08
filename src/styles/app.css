@@ -138,3 +138,11 @@ fieldset {
 .container:has(.action-bar) {
   padding-bottom: var(--space-3);
 }
+
+/* With large text its summary takes a line of its own, the buttons the next. */
+.action-bar {
+  flex-wrap: wrap;
+}
+.action-bar-summary {
+  flex: 1 1 8rem;
+}

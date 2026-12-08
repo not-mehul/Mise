@@ -26,8 +26,7 @@ the same review screen, and nothing is saved until you press *Save recipe*.
 - **Photos** are read offline by ML Kit text recognition, bundled in the APK
   (`TextRecognitionPlugin.java`). Several photos become one recipe in the order
   you picked them, and two-column pages are read column by column
-  (`src/import/photo.ts`). The first photo becomes the recipe's picture. The web
-  build has no recogniser and offers paste instead.
+  (`src/import/photo.ts`). The first photo becomes the recipe's picture.
 - **A link you already saved** offers to open that recipe instead, or to import
   it again.
 - **Recipe files**: a Mise backup or recipe, a Paprika export or schema.org
@@ -73,11 +72,32 @@ style.md §14.1). A link never saves anything; it only opens a screen.
 All six apps list `mise` in their copy of `links.ts`, so any of them can open
 Mise this way.
 
+## The pretend phone
+
+Mise is an Android app with one code path: there is no browser build with
+features left out. For development and the browser tests, `npm run dev` and
+`npm run test:e2e` use Vite's `harness` mode, which swaps the native plugins
+for fakes in `src/platform/fake/` (`vite.config.ts` aliases the Capacitor
+packages; Mise's own plugins get a web fallback from `fakeWeb()`). Nothing
+from there reaches the app's own build (`vite build`).
+
+The fakes keep what the phone would have done on `window.__mise`, and tests
+drive it from there:
+
+| Field | What it holds |
+| --- | --- |
+| `shared` | What went to the share sheet: text, or files with their contents |
+| `files` | Files written to Documents and the cache, by path |
+| `alarms`, `notifications` | Timer alarms and prep reminders scheduled |
+| `ocr` | Lines of text the "camera" reads in the next photos |
+| `awake` | Whether the screen is being kept on |
+| `share(raw)` | Shares something to Mise, as another app would |
+
 ## Run it
 
 ```sh
 npm install
-npm run dev          # http://localhost:5173
+npm run dev          # http://localhost:5173, on the pretend phone
 npm run check        # contrast, lint, literal colours, typecheck, unit tests
 npm run test:e2e     # builds, then Playwright at phone size with axe accessibility checks
 ```
@@ -100,26 +120,31 @@ Releases are a tag push that builds a signed APK; see [RELEASING.md](../RELEASIN
 
 `.github/workflows/ci.yml` runs one job, **Check**, on pull requests and on
 pushes to `main`: `npm run check` (dusk-dawn checks, lint, typecheck, unit
-tests), then a production build and the Playwright tests (paste and write
+tests), then the harness build and the Playwright tests (paste and write
 recipes, scaling, search, collections, backup and restore, cooking mode,
-theme and language, axe on every tab in both themes).
+theme and language, every screen at 200% text with no sideways scroll).
+`tests/e2e/screens.spec.ts` opens every screen, menu and sheet in Dusk and
+Dawn, checks each with axe and saves a picture of it to `screenshots/`; CI
+keeps those as the run's **screens** artifact, to look a change over by eye.
 
 The Android build and the emulator tests (Espresso-Web driving the real
 WebView, then a launch smoke test of the minified release build, on API 36)
-run only on demand: **Actions → CI → Run workflow**, with *Android* ticked.
-Every release tag builds the APK as well ([RELEASING.md](../RELEASING.md)).
+run on every release tag, and on demand: **Actions → CI → Run workflow**,
+with *Android* ticked. Every release tag builds the APK as well
+([RELEASING.md](../RELEASING.md)).
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
 | `src/App.svelte`, `src/main.ts` | Shell and bootstrap |
-| `src/components/` | The Recipes list, recipe page and editor, the New recipe sheet, Plan, Groceries and Settings; `ui/` holds Sheet, Switch and EmptyState |
+| `src/components/` | The Recipes list, recipe page and editor (with ingredient and step rows), the New recipe sheet, cooking mode, Plan, Groceries and Settings; `ui/` holds Sheet, Modal, the More menu (style.md §8.24), Icon and EmptyState |
 | `src/domain/` | Plain data and rules, no UI: recipes, ingredient lines, quantities, units and conversion, step timers, the plan, pantry matching, voice commands, settings |
 | `src/import/` | Readers that turn something shared into a recipe draft: `text.ts` (pasted text and captions), `web.ts` and `schema.ts` (links), `instagram.ts`, `social.ts` (TikTok, YouTube, link previews), `photo.ts` (reading order for recognised text), `files.ts` (backups, Paprika, recipe JSON) |
 | `src/data/` | The IndexedDB library (Dexie): recipes, collections, photos, groceries, the plan, deletions |
 | `src/state/` | The library, groceries, plan, timers, settings, export/import/backups, folder sync, the widget, and UI state (screens, toast, the Android back stack) |
 | `src/lib/` | Backups (.zip with fflate) and Markdown |
+| `src/platform/fake/` | The pretend phone for `npm run dev` and the browser tests (above) |
 | `src/platform/` | `links.ts`, `mise://` and share-sheet intake, text recognition, timer alarms, the sync folder, shortcuts and widget, voice, files out, sharing, photo downscaling, theme and system bars |
 | `src/i18n/` | English, Spanish, French and German; `en.ts` is the reference and a unit test checks the others |
 | `src/styles/app.css` | Imports `dusk-dawn/tokens.css` and `dusk-dawn/components.css` first, then Mise's layout |
