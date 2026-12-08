@@ -4,14 +4,23 @@
   import { formatClock } from '../domain/cook';
   import { t } from '../i18n/index.svelte';
   import { library } from '../state/library.svelte';
+  import type { Timer } from '../domain/timers';
   import { timers } from '../state/timers.svelte';
 
-  let { showRecipe = false }: { showRecipe?: boolean } = $props();
+  interface Props {
+    showRecipe?: boolean;
+    /** Only some timers: cooking mode shows the current step's beside the step, and the rest at the top. */
+    filter?: (tm: Timer) => boolean;
+    id?: string;
+  }
+
+  let { showRecipe = false, filter, id = 'timerTray' }: Props = $props();
+  const list = $derived(filter ? timers.list.filter(filter) : timers.list);
 </script>
 
-{#if timers.list.length}
-  <section class="timer-tray" class:wide={showRecipe} id="timerTray" aria-label={t('timer.tray')}>
-    {#each timers.list as tm (tm.id)}
+{#if list.length}
+  <section class="timer-tray" class:wide={showRecipe} {id} aria-label={t('timer.tray')}>
+    {#each list as tm (tm.id)}
       {@const paused = !tm.done && tm.endsAt === null}
       <div class="timer-chip" class:is-done={tm.done} class:is-paused={paused}>
         <span class="timer-chip-label">
@@ -63,7 +72,7 @@
     flex-wrap: wrap;
   }
   .timer-tray :global(.timer-chip-label) {
-    flex: 1 1 6rem;
+    flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
   }

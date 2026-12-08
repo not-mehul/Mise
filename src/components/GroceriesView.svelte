@@ -2,7 +2,7 @@
   import Icon from './ui/Icon.svelte';
   import { cheer } from '../lib/delight';
   // The grocery list: one running list by aisle, ticked off in the shop.
-  import { Switch, play, showNew } from 'dusk-dawn';
+  import { Switch, hold, play, showNew } from 'dusk-dawn';
   import { tick as settle } from 'svelte';
   import { AISLES, byAisle, formatAmounts, isStaple, listToText, type Aisle, type GroceryItem } from '../domain/groceries';
   import { locale, t, type MessageKey } from '../i18n/index.svelte';
@@ -14,11 +14,23 @@
   import { ui } from '../state/ui.svelte';
   import EmptyState from './ui/EmptyState.svelte';
   import Sheet from './ui/Sheet.svelte';
+  import MoreMenu from './ui/MoreMenu.svelte';
 
+  const SETTLE_MS = 1200;
   let typed = $state('');
   let editing = $state<string | null>(null);
-  const sections = $derived(byAisle(groceries.list));
+  // What's left, by aisle; what's ticked goes in the basket, folded away below.
+  // Something just ticked stays put a moment, crossed out, before it goes in the basket.
+  let settling = $state<string[]>([]);
+  const sections = $derived(byAisle(groceries.list.filter((g) => !g.ticked || settling.includes(g.id))));
   const ticked = $derived(groceries.list.filter((g) => g.ticked));
+  const basket = $derived(byAisle(ticked.filter((g) => !settling.includes(g.id))).flatMap((s) => s.items));
+  let basketOpen = $state(false);
+  // Which recipe an item is for only says something once the list holds two or more.
+  const manyRecipes = $derived(new Set(groceries.list.flatMap((g) => g.recipeIds)).size >= 2);
+  /** The item whose actions are open (held), and a token so each hold opens afresh. */
+  let acting = $state<GroceryItem | null>(null);
+  let held = $state(0);
   const item = $derived(editing ? groceries.list.find((g) => g.id === editing) : undefined);
   // History is kept de-duplicated, newest first.
   const suggestions = $derived(groceries.history.slice(0, 100));
@@ -85,12 +97,34 @@
 
   // Ticking off the last thing on the list is worth a small cheer.
   async function tick(id: string, box: HTMLElement) {
-    const wasLast = groceries.left === 1 && !groceries.list.find((g) => g.id === id)?.ticked;
+    const ticking = !groceries.list.find((g) => g.id === id)?.ticked;
+    const wasLast = groceries.left === 1 && ticking;
+    if (ticking) {
+      settling = [...settling, id];
+      setTimeout(() => (settling = settling.filter((s) => s !== id)), SETTLE_MS);
+    }
     await groceries.toggle(id);
     play(box, 'pop');
     if (wasLast && groceries.left === 0) cheer(box, { count: 40, spread: 0.8 });
   }
 </script>
+
+{#snippet row(g: GroceryItem)}
+  {@const amount = formatAmounts(g.amounts, locale())}
+  {@const source = manyRecipes ? from(g) : ''}
+  <!-- Hold an item for its actions (style.md §8.25); the pencil edits it. -->
+  <li class="grocery" class:ticked={g.ticked} data-key={g.key} use:hold={() => ((acting = g), held++)}>
+    <label class="tick">
+      <input type="checkbox" class="check" checked={g.ticked} onchange={(e) => tick(g.id, e.currentTarget)} />
+      <span class="text">
+        <span class="name">{#if amount}<span class="amount t-data">{`${amount} `}</span>{/if}{g.item}</span>
+        {#if g.note}<span class="from t-hint grocery-note">{g.note}</span>{/if}
+        {#if source}<span class="from t-hint">{source}</span>{/if}
+      </span>
+    </label>
+    <button type="button" class="btn-icon edit" aria-label={t('groceries.edit', { item: g.item })} title={t('groceries.edit', { item: g.item })} onclick={() => openEdit(g)}><Icon name="edit" size={18} /></button>
+  </li>
+{/snippet}
 
 <div id="viewGroceries" role="tabpanel" aria-labelledby="tabGroceries">
   {#if !groceries.list.length}
@@ -142,32 +176,49 @@
       <section class="aisle" aria-labelledby="aisle-{section.aisle}">
         <h3 class="t-section-label" id="aisle-{section.aisle}">{t(aisleKey(section.aisle))}</h3>
         <ul class="items">
-          {#each section.items as g (g.id)}
-            {@const amount = formatAmounts(g.amounts, locale())}
-            {@const source = from(g)}
-            <li class="grocery" class:ticked={g.ticked} data-key={g.key}>
-              <label class="tick">
-                <input type="checkbox" class="check" checked={g.ticked} onchange={(e) => tick(g.id, e.currentTarget)} />
-                <span class="text">
-                  <span class="name">{#if amount}<span class="amount t-data">{`${amount} `}</span>{/if}{g.item}</span>
-                  {#if g.note}<span class="from t-hint grocery-note">{g.note}</span>{/if}
-                  {#if source}<span class="from t-hint">{source}</span>{/if}
-                </span>
-              </label>
-              <button type="button" class="btn-icon" aria-label={t('groceries.edit', { item: g.item })} onclick={() => openEdit(g)}>
-                <!-- Lucide "ellipsis" -->
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
-              </button>
-            </li>
-          {/each}
+          {#each section.items as g (g.id)}{@render row(g)}{/each}
         </ul>
       </section>
     {/each}
     {#if ticked.length}
-      <button type="button" class="btn btn-muted clear" id="btnClearTicked" onclick={clearTicked}>{t('groceries.clearTicked', { count: ticked.length })}</button>
+      <!-- Ticked things, out of the way but a tap from being unticked. -->
+      <section class="basket" aria-labelledby="basketHead">
+        <div class="basket-head">
+          <h3 class="t-section-label" id="basketHead">
+            <button type="button" class="basket-toggle" id="btnBasket" aria-expanded={basketOpen} aria-controls="basketItems" onclick={() => (basketOpen = !basketOpen)}>
+              {t('groceries.basket', { count: ticked.length })}
+              <span class="chevron" aria-hidden="true"><Icon name="down" size={18} /></span>
+            </button>
+          </h3>
+          <button type="button" class="btn btn-muted" id="btnClearTicked" onclick={clearTicked}>{t('groceries.clearTicked', { count: ticked.length })}</button>
+        </div>
+        {#if basketOpen}
+          <ul class="items" id="basketItems">
+            {#each basket as g (g.id)}{@render row(g)}{/each}
+          </ul>
+        {/if}
+      </section>
     {/if}
   {/if}
 </div>
+
+{#if acting}
+  {@const g = acting}
+  {#key held}
+    <MoreMenu
+      title={g.item}
+      onclose={() => (acting = null)}
+      groups={[
+        {
+          rows: [
+            { id: 'btnGroceryEdit', icon: 'edit', label: t('groceries.editShort'), run: () => openEdit(g) },
+            { id: 'btnGroceryRemove', icon: 'trash', label: t('groceries.remove'), danger: true, run: () => void removeItem(g) },
+          ],
+        },
+      ]}
+    />
+  {/key}
+{/if}
 
 {#if item}
   <Sheet title={item.item} onclose={() => (editing = null)}>
@@ -286,8 +337,43 @@
   .ticked .amount {
     color: inherit;
   }
-  .clear {
+  .basket {
     margin-top: var(--space-2);
+    border-top: 1px solid var(--border-soft);
+  }
+  .basket-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .basket-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 48px;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: var(--text-dim);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .basket-head h3 {
+    margin: 0;
+  }
+  .chevron {
+    display: inline-flex;
+    transition: transform var(--spring-spatial-fast-dur) var(--spring-spatial-fast);
+  }
+  .basket-toggle[aria-expanded='true'] .chevron {
+    transform: rotate(180deg);
+  }
+  .edit {
+    color: var(--text-dim);
   }
   .sheet-actions {
     margin-top: var(--space-5);

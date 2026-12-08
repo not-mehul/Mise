@@ -10,6 +10,7 @@
 //   alarms        timer alarms scheduled, by id
 //   notifications prep reminders scheduled
 //   ocr           the text the "phone" reads in the next photos
+//   awake         whether the screen is being kept on
 //   share(raw)    shares something to Mise, as another app would
 // ============================================================
 
@@ -37,6 +38,7 @@ export interface FakePhone {
   ocr: string[][];
   folder: Map<string, string>;
   widget: string[];
+  awake: boolean;
   share: (raw: RawShare) => void;
   listeners: Map<string, Set<(data: unknown) => void>>;
 }
@@ -56,6 +58,7 @@ export function phone(): FakePhone {
     ocr: [],
     folder: new Map(),
     widget: [],
+    awake: false,
     listeners: new Map(),
     share(raw) {
       for (const fn of this.listeners.get('ShareIntake:shared') ?? []) fn(raw);

@@ -11,6 +11,7 @@ const HARNESS = {
   '@capacitor/share': fake('share.ts'),
   '@capacitor/filesystem': fake('filesystem.ts'),
   '@capacitor/local-notifications': fake('notifications.ts'),
+  '@capacitor-community/keep-awake': fake('keepAwake.ts'),
 };
 
 export default defineConfig(({ mode }) => ({

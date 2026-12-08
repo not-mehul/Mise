@@ -96,6 +96,7 @@ test('ticked groceries go into the kitchen, feed "What can I cook?", and cooking
 
   // Unticking puts it back on the list and out of the kitchen.
   await page.locator("#tabGroceries").click();
+  await page.locator("#btnBasket").click();
   await page.locator('[data-key="onion"] input').uncheck();
   await page.locator('[data-key="onion"] input').check();
 

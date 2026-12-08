@@ -29,6 +29,11 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('timers, plural ingredients and scaled units read right in cooking mode', async ({ page }) => {
+  await page.locator('#btnBack').click();
+  await page.locator('#tabSettings').click();
+  await page.locator('#switchCookAmounts').click();
+  await page.locator('#settingsBack').click();
+  await page.locator('#recipeList').getByText('Slow roast').click();
   await page.getByRole('button', { name: 'More servings' }).click();
   await page.getByRole('button', { name: 'More servings' }).click();
   await page.locator('#btnCook').click();

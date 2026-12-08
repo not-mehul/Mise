@@ -72,10 +72,14 @@ test('adds two recipes, merges them by aisle, and shops', async ({ page }) => {
   await expect(page.locator('[data-key="butter"] .from')).toHaveText('Pancakes, Omelette');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-  // Tick in the shop: it sinks to the bottom of its aisle.
+  // Tick in the shop: it goes into the basket, folded away under the list.
   await page.locator('[data-key="egg"] input').check();
   await expect(page.locator('#groceryCount')).toHaveText('4 to buy');
-  await expect(page.locator('section[aria-labelledby="aisle-dairy"] .grocery').last()).toHaveAttribute('data-key', 'egg');
+  await expect(page.locator('section[aria-labelledby="aisle-dairy"] [data-key="egg"]')).toHaveCount(0);
+  await expect(page.locator('#btnBasket')).toHaveText('In the basket · 1');
+  await page.locator('#btnBasket').click();
+  await expect(page.locator('#basketItems [data-key="egg"] input')).toBeChecked();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.locator('#btnClearTicked').click();
   await expect(page.locator('[data-key="egg"]')).toHaveCount(0);
   await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
@@ -92,7 +96,7 @@ test('types items, moves one to another aisle and remembers it', async ({ page }
   await expect(page.locator('.aisle h3')).toHaveText(['Fruit and veg', 'Other']);
   await expect(page.locator('[data-key="lemon"] .name')).toHaveText('2 lemons');
 
-  await page.getByRole('button', { name: 'More for kitchen roll' }).click();
+  await page.getByRole('button', { name: 'Edit kitchen roll' }).click();
   await page.getByRole('radio', { name: 'Pantry' }).click();
   await page.locator('#switchStaple').click();
   await expect(page.locator('#switchStaple')).toHaveAttribute('aria-checked', 'true');
@@ -104,8 +108,14 @@ test('types items, moves one to another aisle and remembers it', async ({ page }
   await page.locator('#groceryInput').press('Enter');
   await expect(page.locator('section[aria-labelledby="aisle-pantry"] [data-key="kitchen roll"]')).toHaveCount(1);
 
+  // Holding an item (or a right click) offers its actions.
+  await page.locator('[data-key="lemon"]').click({ button: 'right' });
+  await page.locator('#btnGroceryRemove').click();
+  await expect(page.locator('[data-key="lemon"]')).toHaveCount(0);
+
   // The staple shows in Settings and can be removed there.
   await page.locator('#tabSettings').click();
+  await page.locator('#btnStaples').click();
   await expect(page.locator('#staplesList')).toContainText('kitchen roll');
   await page.getByRole('button', { name: 'Remove kitchen roll' }).click();
   await expect(page.locator('#staplesList')).not.toContainText('kitchen roll');

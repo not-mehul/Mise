@@ -63,7 +63,7 @@ test('hides easter eggs, counts them once, and lists the count in Settings', asy
   await expect(page.locator('.toast[data-kind="celebrate"]')).toHaveText('Mise en place: everything in its place.');
 
   await page.locator('#tabSettings').click();
-  await expect(page.locator('#eggCount')).toHaveText('Easter eggs: 2 of 4 found');
+  await expect(page.locator('#eggCount')).toHaveText(/Easter eggs\s*2 of 4/);
 });
 
 test('left alone, a pot comes to simmer; ten stirs and the soup is on', async ({ page }) => {

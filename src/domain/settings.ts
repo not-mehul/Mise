@@ -22,6 +22,8 @@ export interface Settings {
   recipeSort: RecipeSort;
   /** Cooking mode speaks each step as you reach it. */
   readAloud: boolean;
+  /** Cooking mode writes each ingredient's amount into the step's words; off, they're only listed under it. The recipe page always shows them. */
+  cookAmounts: boolean;
   /** Cooking mode turns the volume keys into next and back (Android). */
   volumeKeys: boolean;
   /** Grocery items always in the pantry, by key: left unticked when adding from a recipe. */
@@ -46,7 +48,7 @@ export interface Settings {
   prepReminders: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'system', language: 'system', readAloud: false, volumeKeys: true, staples: DEFAULT_STAPLES, aisles: {}, listAwake: false, handsFree: false, kitchen: [], kitchenGone: {}, prepReminders: true, backupEvery: 'weekly', haptics: true, recipeSort: 'recent' };
+export const DEFAULT_SETTINGS: Settings = { theme: 'system', language: 'system', readAloud: false, cookAmounts: false, volumeKeys: true, staples: DEFAULT_STAPLES, aisles: {}, listAwake: false, handsFree: false, kitchen: [], kitchenGone: {}, prepReminders: true, backupEvery: 'weekly', haptics: true, recipeSort: 'recent' };
 
 const THEMES: readonly ThemeSetting[] = ['system', 'light', 'dark'];
 const LANGUAGES: readonly LanguageSetting[] = ['system', 'en', 'es', 'fr', 'de'];
@@ -60,6 +62,7 @@ export function normaliseSettings(value: unknown): Settings {
     theme: THEMES.includes(v.theme as ThemeSetting) ? (v.theme as ThemeSetting) : DEFAULT_SETTINGS.theme,
     language: LANGUAGES.includes(v.language as LanguageSetting) ? (v.language as LanguageSetting) : DEFAULT_SETTINGS.language,
     readAloud: typeof v.readAloud === 'boolean' ? v.readAloud : DEFAULT_SETTINGS.readAloud,
+    cookAmounts: typeof v.cookAmounts === 'boolean' ? v.cookAmounts : DEFAULT_SETTINGS.cookAmounts,
     volumeKeys: typeof v.volumeKeys === 'boolean' ? v.volumeKeys : DEFAULT_SETTINGS.volumeKeys,
     staples: Array.isArray(v.staples) ? [...new Set(v.staples.filter((s): s is string => typeof s === 'string').map(groceryKey).filter(Boolean))].slice(0, 200) : [...DEFAULT_STAPLES],
     aisles:
