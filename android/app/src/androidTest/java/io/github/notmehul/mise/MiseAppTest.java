@@ -110,7 +110,7 @@ public class MiseAppTest {
     private static void waitForIngredients(String expected) {
         waitForScript(
             "return Array.from(document.querySelectorAll('#ingredientRows li')).map(function (li) {"
-                + " return Array.from(li.querySelectorAll('input')).map(function (i) { return i.value; }).filter(Boolean).join(' '); }).join('\\n');",
+                + " return Array.from(li.querySelectorAll('input, textarea')).map(function (i) { return i.value; }).filter(Boolean).join(' '); }).join('\\n');",
             "the ingredient rows", expected);
     }
 
