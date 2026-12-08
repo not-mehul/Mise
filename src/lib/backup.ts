@@ -88,7 +88,12 @@ function readJson(text: string): Omit<BackupData, 'photos'> {
   const d = data as { app?: unknown; recipes?: unknown; collections?: unknown } & Record<string, unknown>;
   if (d.app !== 'mise' || !Array.isArray(d.recipes)) throw new Error('Not a Mise backup');
   const collections = Array.isArray(d.collections)
-    ? d.collections.filter((c): c is Collection => !!c && typeof c.id === 'string' && typeof c.name === 'string').map((c) => ({ id: c.id, name: c.name, createdAt: typeof c.createdAt === 'string' ? c.createdAt : new Date().toISOString() }))
+    ? d.collections.filter((c): c is Collection => !!c && typeof c.id === 'string' && typeof c.name === 'string').map((c) => ({
+          id: c.id,
+          name: c.name,
+          createdAt: typeof c.createdAt === 'string' ? c.createdAt : new Date().toISOString(),
+          ...(typeof c.renamedAt === 'string' && !Number.isNaN(Date.parse(c.renamedAt)) ? { renamedAt: c.renamedAt } : {}),
+        }))
     : [];
   const exportedAt = typeof d.exportedAt === 'string' && !Number.isNaN(Date.parse(d.exportedAt)) ? d.exportedAt : undefined;
   return { exportedAt, recipes: d.recipes.map(normaliseRecipe).filter((r): r is Recipe => r !== null), collections, ...readExtras(d) };

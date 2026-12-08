@@ -2,6 +2,7 @@
   // The ingredient list as rows of two boxes, amount and ingredient, so a
   // quantity always has its own place. "As text" shows the same list as one
   // box for pasting. Either way the recipe keeps it as lines of text.
+  import { reorder } from 'dusk-dawn';
   import { joinAmount, splitAmount } from '../domain/ingredient';
   import { t } from '../i18n/index.svelte';
   import Icon from './ui/Icon.svelte';
@@ -78,6 +79,18 @@
     rows.splice(index, 1);
     write();
   }
+
+  let moved = $state('');
+  const name = (i: number) => (rows[i]?.heading ? rows[i].name || t('editor.groupName') : rows[i]?.name.trim() || t('editor.ingredientN', { n: i + 1 }));
+
+  /** Drag by the grip, or ↑ ↓ on it (style.md §8.26). */
+  function move(from: number, to: number) {
+    if (to < 0 || to >= rows.length || from === to) return;
+    const [row] = rows.splice(from, 1);
+    rows.splice(to, 0, row!);
+    write();
+    moved = t('editor.moved', { what: name(to), n: to + 1, count: rows.length });
+  }
 </script>
 
 <div class="field ingredients-field">
@@ -91,11 +104,12 @@
 
   {#if mode === 'rows'}
     {#if rows.length}
-      <div class="cols t-field-label" aria-hidden="true"><span>{t('editor.amount')}</span><span>{t('editor.ingredient')}</span></div>
+      <div class="cols t-field-label" aria-hidden="true"><span></span><span>{t('editor.amount')}</span><span>{t('editor.ingredient')}</span></div>
     {/if}
-    <ul class="rows" id="ingredientRows" aria-labelledby="ingredientsLabel">
+    <ul class="rows" id="ingredientRows" aria-labelledby="ingredientsLabel" use:reorder={{ onmove: move }}>
       {#each rows as row, i (row.key)}
         <li class:heading={row.heading}>
+          <button type="button" class="btn-icon dd-grip" aria-label={t('editor.move', { what: name(i) })} title={t('editor.move', { what: name(i) })}><Icon name="grip" size={18} /></button>
           {#if row.heading}
             <input class="input group" id="ingName{row.key}" aria-label={t('editor.groupName')} placeholder={t('editor.groupPlaceholder')} autocomplete="off" bind:value={row.name} oninput={write} />
           {:else}
@@ -107,6 +121,7 @@
         </li>
       {/each}
     </ul>
+    <p class="visually-hidden" aria-live="polite">{moved}</p>
     <div class="adders">
       <button type="button" class="btn btn-muted" id="btnAddIngredient" onclick={() => add()}><Icon name="plus" size={16} />{t('editor.addIngredient')}</button>
       <button type="button" class="btn btn-muted" id="btnAddGroup" onclick={() => add(true)}><Icon name="plus" size={16} />{t('editor.addGroup')}</button>
@@ -130,9 +145,9 @@
   }
   .cols {
     display: grid;
-    grid-template-columns: minmax(5.5rem, 30%) 1fr 44px;
-    gap: var(--space-2);
-    font-size: 0.625rem;
+    grid-template-columns: 44px minmax(5.5rem, 30%) 1fr 44px;
+    gap: var(--space-1);
+    font-size: 0.75rem;
   }
   .rows {
     list-style: none;
@@ -142,13 +157,20 @@
   }
   .rows li {
     display: grid;
-    grid-template-columns: minmax(5.5rem, 30%) 1fr 44px;
-    gap: var(--space-2);
+    grid-template-columns: 44px minmax(5.5rem, 30%) 1fr 44px;
+    gap: var(--space-1);
     align-items: center;
+    border-radius: var(--corner-md);
   }
   .rows li.heading {
-    grid-template-columns: 1fr 44px;
+    grid-template-columns: 44px 1fr 44px;
     margin-top: var(--space-2);
+  }
+  .rows li:global(.is-dragging) {
+    background: var(--modal-bg);
+  }
+  .dd-grip {
+    color: var(--text-faint);
   }
   .input.amount {
     font-family: var(--font-mono);
@@ -180,8 +202,5 @@
   }
   .adders .btn {
     padding: 0 var(--space-3);
-    white-space: normal;
-    text-align: center;
-    letter-spacing: 0.1em;
   }
 </style>

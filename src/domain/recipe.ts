@@ -81,6 +81,8 @@ export interface Collection {
   id: string;
   name: string;
   createdAt: string;
+  /** When it was last renamed: across phones, the newest name wins. */
+  renamedAt?: string;
 }
 
 /** What the editor holds: the recipe as text fields. */

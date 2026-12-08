@@ -27,6 +27,7 @@ const HEADINGS: [Heading, RegExp][] = [
 const SERVINGS = /^(?:serves|servings|serving|yield|yields|makes|portions?|raciones|porciones|portionen|personnes)\s*:?\s*(\d{1,3})\b|\b(?:para|pour|für)\s+(\d{1,3})\s*(?:personas|porciones|raciones|personnes|portions|personen|portionen)\b|\b(\d{1,3})\s*(?:servings|portions|people|persons|personas|porciones|personnes|parts|portionen|personen)\b/i;
 // A time line: a label at the start of a segment ("Prep time: 10 min | Cook: 20 min"), with the word
 // "time" or a colon, or nothing but the duration after it. "Bake for 25 minutes until golden" is a step.
+const TAGS_LINE = /^(?:tags?|keywords|etiquetas|étiquettes|mots-clés|schlagwörter|stichwörter)\s*:\s*(.+)$/i;
 const TIME_LABEL = /^(prep(?:aration)?|cook(?:ing)?|bake|baking|total|ready in|preparación|cocción|préparation|cuisson|zubereitung|kochzeit|backzeit|gesamt)\s*(time|tiempo|temps|zeit)?\s*(:)?\s*(.*)$/i;
 const ONLY_DURATION = /^(?:\d+(?:[.,]\d+)?\s*(?:hours?|hrs?|h|horas?|heures?|stunden?|std|minutes?|mins?|m|minutos?|minuten)\.?\s*)+$/i;
 const CLUTTER = /^(?:#\S+(?:\s+#\S+)*|.*\blink in (?:my )?bio\b.*|.*\b(?:follow|save this|tag a friend|like and share|comment\b.*\bbelow)\b.*|@\S+(?:\s+@\S+)*)$/i;
@@ -200,6 +201,16 @@ export function parseRecipeText(input: string, kind: SourceKind = 'text', extra:
       if (used) continue;
     }
 
+    // "Tags: soup, vegan" (as Mise writes them, and many blogs) are the recipe's tags.
+    const tags = section === 'steps' ? null : TAGS_LINE.exec(stripListMarker(line));
+    if (tags) {
+      const list = tags[1]!.split(/[,;·|]+|\s+#/).map((t) => t.replace(/^#/, '').trim()).filter(Boolean);
+      if (list.length) {
+        draft.tags = [...new Set([...draft.tags.split(',').map((t) => t.trim()).filter(Boolean), ...list])].join(', ');
+        continue;
+      }
+    }
+
     // Captions often end the method with the macros; in the steps it takes two of them to count.
     const macros = readMacros(line);
     if (macros && (section !== 'steps' || Object.keys(macros).length >= 2)) {
@@ -227,7 +238,8 @@ export function parseRecipeText(input: string, kind: SourceKind = 'text', extra:
 
   // The title: the first short line before anything else.
   const titleAt = intro.findIndex((l) => l.length <= 80 && !looksLikeIngredient(l) && !looksLikeStep(l));
-  if (titleAt >= 0) draft.title = intro.splice(titleAt, 1)[0]!.replace(/[.!:]+$/, '');
+  // A Markdown heading ("# Banana bread") is a title without its marks.
+  if (titleAt >= 0) draft.title = intro.splice(titleAt, 1)[0]!.replace(/^#{1,6}\s+/, '').replace(/[.!:]+$/, '');
 
   if (structured) {
     // Text before the first heading is a description; keep it as a note.

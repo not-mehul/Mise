@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ingredientCount, totalTime, type Recipe } from '../domain/recipe';
-  import { t, type MessageKey } from '../i18n/index.svelte';
+  import { relativeTime, t } from '../i18n/index.svelte';
   import Thumb from './Thumb.svelte';
 
   let { recipe, onopen }: { recipe: Recipe; onopen: () => void } = $props();
@@ -14,8 +14,8 @@
     <span class="t-card-title">{recipe.title}</span>
     <span class="t-data-small card-meta">
       {#if minutes}<span>{t('recipe.minutes', { count: minutes })}</span>{/if}
-      {#if count}<span>{t('recipe.ingredientCount', { count })}</span>{/if}
-      <span>{recipe.source.author ?? t(`recipe.kind.${recipe.source.kind}` as MessageKey)}</span>
+      <!-- When it was last cooked says more than where it came from; until then, what it takes. -->
+      {#if recipe.log.length}<span>{t('card.cooked', { when: relativeTime(recipe.log[0]!.at) })}</span>{:else if count}<span>{t('recipe.ingredientCount', { count })}</span>{/if}
     </span>
     {#if recipe.tags.length}
       <span class="card-tags">{recipe.tags.slice(0, 3).map((tag) => `#${tag}`).join(' ')}</span>

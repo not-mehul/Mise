@@ -86,11 +86,33 @@ function mention(text: string, item: string): { start: number; end: number } | n
   return null;
 }
 
+/** How many of the item's words end at this mention, read backwards: "salt and pepper" scores 3 in "salt and pepper". */
+function phraseLength(text: string, item: string, end: number): number {
+  const said = (text.slice(0, end).toLowerCase().match(/\p{L}+/gu) ?? []).reverse();
+  const words = (item.toLowerCase().match(/\p{L}+/gu) ?? []).reverse();
+  const from = words.findIndex((w) => singular(w) === singular(said[0] ?? ''));
+  if (from < 0) return 1;
+  let n = 0;
+  while (from + n < words.length && n < said.length && singular(words[from + n]!) === singular(said[n]!)) n++;
+  return Math.max(n, 1);
+}
+
+/**
+ * Where each ingredient is named in a step. Where two name the same word ("2 red
+ * peppers" and "salt and pepper" in "season with salt and pepper"), the longer
+ * phrase the text actually says wins, so the peppers' "(2)" doesn't land there.
+ */
+function mentions<T extends { item: string }>(text: string, items: T[]): { ing: T; start: number; end: number }[] {
+  const found = items.flatMap((ing) => {
+    const at = mention(text, ing.item);
+    return at ? [{ ing, ...at, score: phraseLength(text, ing.item, at.end) }] : [];
+  });
+  return found.filter((f) => !found.some((o) => o.end === f.end && o.score > f.score));
+}
+
 /** The ingredients a step names, by each ingredient's key word. */
 export function linkIngredients(text: string, groups: IngredientGroup[]): string[] {
-  const ids: string[] = [];
-  for (const group of groups) for (const ing of group.items) if (mention(text, ing.item)) ids.push(ing.id);
-  return ids;
+  return mentions(text, groups.flatMap((g) => g.items)).map((m) => m.ing.id);
 }
 
 /** "1 h 30 min", "45 min", "20 s". */
@@ -126,10 +148,9 @@ export function stepParts(
 ): StepPart[] {
   const inserts: { at: number; text: string }[] = [];
   const wanted = new Set(step.ingredientIds);
-  for (const ing of groups.flatMap((g) => g.items)) {
-    if (!wanted.has(ing.id)) continue;
-    const at = mention(step.text, ing.item);
-    if (!at || step.timers.some((t) => at.end > t.start && at.start < t.end) || inserts.some((i) => i.at === at.end)) continue;
+  for (const at of mentions(step.text, groups.flatMap((g) => g.items).filter((ing) => wanted.has(ing.id)))) {
+    const ing = at.ing;
+    if (step.timers.some((t) => at.end > t.start && at.start < t.end) || inserts.some((i) => i.at === at.end)) continue;
     const { amount } = showIngredient(ing, factor, mode, locale);
     if (amount) inserts.push({ at: at.end, text: ` (${amount})` });
   }

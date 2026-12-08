@@ -404,6 +404,21 @@ const fr: Messages = {
   'action.more': 'Plus',
   'recipe.stepCount': { one: '{count} étape', other: '{count} étapes' },
   'recipe.collectionsHint': 'Regroupez vos recettes en collections, comme « En semaine » ou « Pâtisserie ».',
+  'collection.rename': 'Renommer',
+  'collection.renameTitle': 'Renommer la collection',
+  'collection.taken': 'Une autre collection porte déjà ce nom.',
+  'card.cooked': 'Cuisinée {when}',
+  'editor.stepsView': 'Afficher les étapes en',
+  'editor.stepN': 'Étape {n}',
+  'editor.stepPlaceholder': 'Faire revenir l’oignon 5 minutes',
+  'editor.removeStep': 'Supprimer {what}',
+  'editor.addStep': 'Étape',
+  'editor.addSection': 'Section',
+  'editor.sectionName': 'Nom de la section',
+  'editor.sectionPlaceholder': 'Pour la sauce',
+  'editor.move': 'Déplacer {what}',
+  'editor.moved': '{what} déplacé en {n} sur {count}.',
+  'editor.stepsRowsHint': 'Les durées comme « 10 minutes » deviennent des minuteurs. Faites glisser une étape par sa poignée pour la déplacer.',
 };
 
 export default fr;

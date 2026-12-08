@@ -99,6 +99,7 @@ Freezes well.`,
   await expect(page.locator('#editCook')).toHaveValue('65');
   await expect(page.locator('#editTags')).toHaveValue('soup, vegan');
   await expect(page.locator('#editMacro-calories')).toHaveValue('320');
+  await page.locator('#stepModeText').click();
   await expect(page.locator('#editSteps')).toHaveValue('Fry the onion for 5 minutes.\nAdd the lentils and 1 l water and simmer for 1 hour.\nSqueeze over the lemon.');
   await expect(page.locator('#editNotes')).toHaveValue('A thick, warming soup.\n\nFreezes well.');
   await expect(page.locator('.unsorted')).toHaveCount(0);
@@ -123,7 +124,15 @@ test('writes a recipe by hand and asks for what is missing', async ({ page }) =>
   await expect(page.locator('.field-error')).toHaveText('Add at least one ingredient or step.');
   await page.locator('#ingModeText').click();
   await page.locator('#editIngredients').fill('2 slices bread\n1 tomato\nSalt, to taste');
-  await page.locator('#editSteps').fill('Toast the bread.\nRub with tomato and salt.');
+  // Steps as rows: Enter starts the next one, and a grip moves one with ↑ ↓.
+  await page.locator('#btnAddStep').click();
+  await page.keyboard.type('Rub with tomato and salt.');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Toast the bread.');
+  await page.getByRole('button', { name: 'Move Step 2', exact: true }).press('ArrowUp');
+  await expect(page.locator('#stepRows textarea').first()).toHaveValue('Toast the bread.');
+  await expect(page.locator('#stepRows textarea').nth(1)).toHaveValue('Rub with tomato and salt.');
+  await expect(page.getByRole('button', { name: 'Move Step 1', exact: true })).toBeFocused();
   await page.locator('#editTags').fill('breakfast, quick');
   await page.locator('#btnSaveRecipe').click();
   await expect(page.locator('#recipeTitle')).toHaveText('Tomato toast');
@@ -250,4 +259,28 @@ test('types ingredients as amount and name, with macros per serving', async ({ p
   await expect(page.locator('#recipeMacros')).toContainText('32');
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
+});
+
+test('holding a collection chip renames or deletes it', async ({ page }) => {
+  await pasteRecipe(page, 'Lentil soup\nIngredients\n200 g red lentils\nMethod\nSimmer for 25 minutes.');
+  await page.locator('#btnSaveRecipe').click();
+  await page.locator('#btnCollections').click();
+  await page.locator('#newCollection').fill('Weeknights');
+  await page.locator('#newCollection').press('Enter');
+  await page.keyboard.press('Escape');
+  await page.locator('#btnBack').click();
+
+  // A right click is the same as holding it (style.md §8.25).
+  await page.getByRole('radio', { name: 'Weeknights' }).click({ button: 'right' });
+  await page.locator('#btnCollectionRename').click();
+  await page.locator('#collectionName').fill('Suppers');
+  await page.locator('#btnRenameCollection').click();
+  await expect(page.getByRole('radio', { name: 'Suppers' })).toBeVisible();
+
+  await page.getByRole('radio', { name: 'Suppers' }).click({ button: 'right' });
+  await page.locator('#btnCollectionDelete').click();
+  await expect(page.getByRole('radio', { name: 'Suppers' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('radio', { name: 'Suppers' }).click();
+  await expect(page.locator('#recipeList')).toContainText('Lentil soup');
 });

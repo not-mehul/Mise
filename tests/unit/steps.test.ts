@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseIngredient } from '../../src/domain/ingredient';
-import { findTimers, formatDuration, linkIngredients } from '../../src/domain/steps';
+import { findTimers, formatDuration, linkIngredients, stepParts } from '../../src/domain/steps';
 
 const seconds = (text: string) => findTimers(text).map((t) => t.seconds);
 
@@ -33,6 +33,16 @@ describe('step timers', () => {
     const salt = parseIngredient('salt', 'salt');
     const groups = [{ name: '', items: [flour, eggs, salt] }];
     expect(linkIngredients('Whisk the egg into the flour.', groups)).toEqual(['flour', 'eggs']);
+  });
+
+  it('gives a word two ingredients share to the longer phrase the step says', () => {
+    const peppers = parseIngredient('2 red peppers', 'peppers');
+    const seasoning = parseIngredient('salt and pepper', 'seasoning');
+    const groups = [{ name: '', items: [peppers, seasoning] }];
+    expect(linkIngredients('Season with salt and pepper.', groups)).toEqual(['seasoning']);
+    expect(linkIngredients('Slice the red peppers.', groups)).toEqual(['peppers']);
+    const step = { text: 'Season with salt and pepper.', timers: [], ingredientIds: ['peppers', 'seasoning'] };
+    expect(stepParts(step, groups, 1, 'original').map((p) => p.text).join('')).toBe('Season with salt and pepper.');
   });
 
   it('formats durations', () => {

@@ -404,6 +404,21 @@ const de: Messages = {
   'action.more': 'Mehr',
   'recipe.stepCount': { one: '{count} Schritt', other: '{count} Schritte' },
   'recipe.collectionsHint': 'Fasse Rezepte in Sammlungen zusammen, etwa „Unter der Woche“ oder „Backen“.',
+  'collection.rename': 'Umbenennen',
+  'collection.renameTitle': 'Sammlung umbenennen',
+  'collection.taken': 'Eine andere Sammlung heißt schon so.',
+  'card.cooked': 'Gekocht {when}',
+  'editor.stepsView': 'Schritte zeigen als',
+  'editor.stepN': 'Schritt {n}',
+  'editor.stepPlaceholder': 'Die Zwiebel 5 Minuten anbraten',
+  'editor.removeStep': '{what} entfernen',
+  'editor.addStep': 'Schritt',
+  'editor.addSection': 'Abschnitt',
+  'editor.sectionName': 'Name des Abschnitts',
+  'editor.sectionPlaceholder': 'Für die Soße',
+  'editor.move': '{what} verschieben',
+  'editor.moved': '{what} ist jetzt {n} von {count}.',
+  'editor.stepsRowsHint': 'Zeiten wie „10 Minuten“ werden zu Timern. Zieh einen Schritt am Griff, um ihn zu verschieben.',
 };
 
 export default de;

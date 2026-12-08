@@ -404,6 +404,21 @@ const es: Messages = {
   'action.more': 'Más',
   'recipe.stepCount': { one: '{count} paso', other: '{count} pasos' },
   'recipe.collectionsHint': 'Agrupa recetas en colecciones, como «Entre semana» o «Repostería».',
+  'collection.rename': 'Cambiar nombre',
+  'collection.renameTitle': 'Cambiar el nombre de la colección',
+  'collection.taken': 'Ya hay otra colección con ese nombre.',
+  'card.cooked': 'Cocinada {when}',
+  'editor.stepsView': 'Mostrar los pasos como',
+  'editor.stepN': 'Paso {n}',
+  'editor.stepPlaceholder': 'Sofríe la cebolla 5 minutos',
+  'editor.removeStep': 'Quitar {what}',
+  'editor.addStep': 'Paso',
+  'editor.addSection': 'Sección',
+  'editor.sectionName': 'Nombre de la sección',
+  'editor.sectionPlaceholder': 'Para la salsa',
+  'editor.move': 'Mover {what}',
+  'editor.moved': '{what} movido a {n} de {count}.',
+  'editor.stepsRowsHint': 'Los tiempos como «10 minutos» se vuelven temporizadores. Arrastra un paso por su asa para moverlo.',
 };
 
 export default es;

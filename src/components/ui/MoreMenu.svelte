@@ -6,6 +6,8 @@
     icon: IconName;
     label: string;
     run: () => void;
+    /** It opens the next dialog in the menu's place: the caller swaps the menu out, so it isn't closed first. */
+    next?: boolean;
   }
 
   export interface MenuRow extends MenuTile {
@@ -35,7 +37,8 @@
 
   let { title, groups, onclose }: Props = $props();
 
-  function choose(run: () => void) {
+  function choose({ run, next }: MenuTile) {
+    if (next) return run();
     onclose();
     // Act once the modal has let go (and focus is back on the trigger), so a
     // sheet the action opens returns focus there too.
@@ -51,7 +54,7 @@
         {#if group.tiles?.length}
           <div class="menu-tiles">
             {#each group.tiles as tile (tile.label)}
-              <button type="button" class="menu-tile" id={tile.id} onclick={() => choose(tile.run)}>
+              <button type="button" class="menu-tile" id={tile.id} onclick={() => choose(tile)}>
                 <Icon name={tile.icon} size={20} />
                 <span>{tile.label}</span>
               </button>
@@ -66,7 +69,7 @@
               <ul class="menu-list">
                 {#each list as row (row.label)}
                   <li>
-                    <button type="button" class="menu-row" class:is-danger={row.danger} id={row.id} onclick={() => choose(row.run)}>
+                    <button type="button" class="menu-row" class:is-danger={row.danger} id={row.id} onclick={() => choose(row)}>
                       <Icon name={row.icon} size={20} />
                       <span class="menu-row-text">{row.label}</span>
                       {#if row.value}<span class="menu-row-value">{row.value}</span>{/if}

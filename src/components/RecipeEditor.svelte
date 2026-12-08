@@ -8,6 +8,7 @@
   import { library } from '../state/library.svelte';
   import { ui } from '../state/ui.svelte';
   import IngredientRows from './IngredientRows.svelte';
+  import StepRows from './StepRows.svelte';
   import Thumb from './Thumb.svelte';
   import Icon from './ui/Icon.svelte';
   import Sheet from './ui/Sheet.svelte';
@@ -173,11 +174,7 @@
     {#if errors.content}<p class="field-error">{errors.content}</p>{/if}
   </div>
 
-  <label class="field">
-    <span class="t-field-label">{t('editor.steps')}</span>
-    <textarea class="textarea" id="editSteps" rows="8" bind:value={draft.steps}></textarea>
-    <p class="field-hint">{t('editor.stepsHint')}</p>
-  </label>
+  <StepRows bind:value={draft.steps} />
 
   <details class="more-fields" open={Object.values(start.nutrition).some((v) => String(v).trim())}>
     <summary><span>{t('editor.macros')}</span><Icon name="down" size={18} /></summary>

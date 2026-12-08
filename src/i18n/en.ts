@@ -410,6 +410,21 @@ const en = {
   'action.more': 'More',
   'recipe.stepCount': { one: '{count} step', other: '{count} steps' },
   'recipe.collectionsHint': 'Group recipes into collections, like “Weeknights” or “Baking”.',
+  'collection.rename': 'Rename',
+  'collection.renameTitle': 'Rename the collection',
+  'collection.taken': 'Another collection has that name.',
+  'card.cooked': 'Cooked {when}',
+  'editor.stepsView': 'Show steps as',
+  'editor.stepN': 'Step {n}',
+  'editor.stepPlaceholder': 'Fry the onion for 5 minutes',
+  'editor.removeStep': 'Remove {what}',
+  'editor.addStep': 'Step',
+  'editor.addSection': 'Section',
+  'editor.sectionName': 'Section name',
+  'editor.sectionPlaceholder': 'For the sauce',
+  'editor.move': 'Move {what}',
+  'editor.moved': '{what} moved to {n} of {count}.',
+  'editor.stepsRowsHint': 'Times like “10 minutes” become timers. Drag a step by its handle to move it.',
 } as const;
 
 export default en;
