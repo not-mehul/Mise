@@ -222,6 +222,7 @@ const es: Messages = {
   'timer.rang': 'Listo',
   'timer.pause': 'Pausar el temporizador del {label}',
   'timer.resume': 'Reanudar el temporizador del {label}',
+  'timer.plusMinute': '+1 min',
   'timer.addMinute': 'Añadir un minuto al temporizador del {label}',
   'timer.stop': 'Parar el temporizador del {label}',
   'timer.clear': 'Quitar el temporizador del {label}',

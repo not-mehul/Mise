@@ -222,6 +222,7 @@ const fr: Messages = {
   'timer.rang': 'Terminé',
   'timer.pause': 'Mettre en pause le minuteur de l’{label}',
   'timer.resume': 'Reprendre le minuteur de l’{label}',
+  'timer.plusMinute': '+1 min',
   'timer.addMinute': 'Ajouter une minute au minuteur de l’{label}',
   'timer.stop': 'Arrêter le minuteur de l’{label}',
   'timer.clear': 'Retirer le minuteur de l’{label}',

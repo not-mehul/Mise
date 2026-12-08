@@ -222,6 +222,7 @@ const de: Messages = {
   'timer.rang': 'Fertig',
   'timer.pause': 'Timer für {label} anhalten',
   'timer.resume': 'Timer für {label} fortsetzen',
+  'timer.plusMinute': '+1 Min.',
   'timer.addMinute': 'Eine Minute zum Timer für {label} hinzufügen',
   'timer.stop': 'Timer für {label} stoppen',
   'timer.clear': 'Timer für {label} entfernen',

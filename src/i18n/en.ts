@@ -228,6 +228,7 @@ const en = {
   'timer.rang': 'Done',
   'timer.pause': 'Pause the {label} timer',
   'timer.resume': 'Resume the {label} timer',
+  'timer.plusMinute': '+1 min',
   'timer.addMinute': 'Add a minute to the {label} timer',
   'timer.stop': 'Stop the {label} timer',
   'timer.clear': 'Clear the {label} timer',
