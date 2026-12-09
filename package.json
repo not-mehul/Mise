@@ -10,7 +10,6 @@
   "scripts": {
     "dev": "vite --mode harness",
     "build": "npm run typecheck && vite build",
-    "preview": "vite preview",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "lint": "eslint . && dusk-dawn colours",
     "test": "vitest run",
@@ -28,7 +27,6 @@
     "@capacitor-community/text-to-speech": "^8.0.2",
     "@capacitor/android": "^8.6.0",
     "@capacitor/app": "^8.1.2",
-    "@capacitor/app-launcher": "8.0.1",
     "@capacitor/core": "^8.6.0",
     "@capacitor/filesystem": "^8.1.5",
     "@capacitor/haptics": "^8.0.2",

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The icon's Dusk ground (assets/icon-source.svg), behind its splash. -->
     <color name="ic_launcher_background">#0F0D0B</color>
 </resources>

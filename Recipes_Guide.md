@@ -15,7 +15,7 @@ The format is Markdown, so a recipe written this way reads well in any notes app
 
 Nothing is saved until you tap Save recipe, so a paste is always safe to try.
 
-Mise writes this same format when you **Share** a recipe as text or use **Export as Markdown** in Settings. A recipe shared from one phone and pasted on another comes back the same, collections included.
+Mise writes this same format when you **Share** a recipe (from the ≡ menu on its page) or use **Export as Markdown** in Settings. A recipe shared from one phone and pasted on another comes back the same, collections included.
 
 **One recipe per paste.** A Markdown export of the whole library holds many recipes separated by `---`; paste them one at a time, or use a backup to move a whole library.
 
@@ -213,7 +213,7 @@ Plurals and long forms (`grams`, `tablespoons`, `cloves`) work too. The short fo
 ### What Mise does with your steps
 
 - **Timers.** Every duration in a step becomes a tap-to-start timer in cooking mode: `for 10 minutes`, `5 min`, `1 hour 30 minutes` (one timer), `10–12 minutes` (a timer for the lower number). Seconds, minutes and hours all work.
-- **Ingredients in the step.** A step is linked to each ingredient it mentions, so cooking mode shows the amounts you need right there. Mise matches the **last word** of an ingredient's name, singular or plural: `boneless chicken thighs` is found by "thighs" or "chicken thighs" (not "chicken" alone); `double cream` by "cream".
+- **Ingredients in the step.** A step is linked to each ingredient it mentions, so cooking mode lists the amounts you need under it. Mise matches the **last word** of an ingredient's name, singular or plural: `boneless chicken thighs` is found by "thighs" or "chicken thighs" (not "chicken" alone); `double cream` by "cream". Where two ingredients end in the same word (`2 red peppers` and `salt and pepper`), the one whose fuller name the step says wins.
 - **Temperatures.** Write `180 °C` or `350 °F`, and Mise converts them when you switch between metric and US.
 - **Prep ahead.** A step that needs starting hours before ("marinate for at least 4 hours", "soak the beans overnight", "make the dough the day before") gets a reminder when the recipe is on the meal plan. Mise counts waits of 4 hours or more.
 

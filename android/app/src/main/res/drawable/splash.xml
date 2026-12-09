@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launch screen for Android 10 and 11. Android 12+ uses the system splash
-     screen configured in styles.xml (same background, adaptive icon). -->
+<!-- Launch screen for Android 10 and 11, drawn like the Android 12+ system
+     splash in styles.xml: the page's background, and the icon's foreground on
+     a circle of its Dusk ground. The foreground's canvas is 108dp for 72dp
+     shown, so 168dp of it fills the 112dp circle. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/mise_surface" />
     <item
         android:width="112dp"
         android:height="112dp"
-        android:drawable="@mipmap/ic_launcher"
+        android:gravity="center">
+        <shape android:shape="oval">
+            <solid android:color="@color/ic_launcher_background" />
+        </shape>
+    </item>
+    <item
+        android:width="168dp"
+        android:height="168dp"
+        android:drawable="@mipmap/ic_launcher_foreground"
         android:gravity="center" />
 </layer-list>

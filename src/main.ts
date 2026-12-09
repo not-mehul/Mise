@@ -12,7 +12,7 @@ import { listenForLinks } from './platform/incoming';
 import { listenForShortcuts } from './platform/launcher';
 import { listenForAlarms, listenForPrepReminders } from './platform/notify';
 import { listenForShares, readShare, sharedFile } from './platform/shared';
-import { applyTheme } from './platform/theme.svelte';
+import { applyTheme } from './platform/theme';
 import { groceries } from './state/groceries.svelte';
 import { library } from './state/library.svelte';
 import { plan } from './state/plan.svelte';

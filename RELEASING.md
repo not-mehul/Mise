@@ -53,7 +53,9 @@ git push origin v1.0.0
 
 `.github/workflows/release.yml` runs the checks, builds the page and the release
 APK around it, signs it, uploads it as a build artifact, and opens a **draft**
-GitHub release with the APK attached. Write the notes and press publish.
+GitHub release with the APK attached. The same tag runs CI's Android build and
+emulator tests (`ci.yml`); check that run has passed, then write the notes and
+press publish.
 
 You can also start on GitHub instead: **Releases → Draft a new release**, type a
 new `vX.Y.Z` tag under *Choose a tag*, write the notes, and press **Publish
