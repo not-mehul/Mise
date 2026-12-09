@@ -1,21 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <!-- Master icon (style.md §14: the Dusk bg-grad-mid ground, a Lucide-style
-       mark in accent-amber, a 1px amber hairline frame). `npm run icons` renders
-       every launcher asset from it: #disk is the backdrop, #mark a steaming bowl. -->
-  <g id="disk">
-    <rect width="512" height="512" fill="#0f0d0b"/>
-    <rect x="40" y="40" width="432" height="432" fill="none" stroke="#d4a574" stroke-width="2" opacity="0.6"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <!-- Mise's icon, drawn on Android's 108dp adaptive-icon canvas: launchers
+       mask it to the middle 72dp, and only a 66dp circle is sure to show, so
+       everything in #foreground stays inside r = 33 around (54, 54).
+       style.md §14's construction, with the frame as a plate: the Dusk
+       ground, a serif glyph in accent-amber (Fraunces italic, outlined), a
+       hairline rim and well, and a sage leaf on the rim as the seasoning.
+       `npm run icons` renders every launcher asset from this file. -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#14110e"/>
+      <stop offset="0.5" stop-color="#0f0d0b"/>
+      <stop offset="1" stop-color="#0c0a08"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="54" cy="56" r="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d4a574" stop-opacity="0.16"/>
+      <stop offset="0.6" stop-color="#d4a574" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#d4a574" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g id="background">
+    <rect width="108" height="108" fill="url(#ground)"/>
+    <rect width="108" height="108" fill="url(#glow)"/>
   </g>
-  <g id="mark">
-    <!-- Steam: three wisps, the middle one tallest. -->
-    <g fill="none" stroke="#d4a574" stroke-width="16" stroke-linecap="round">
-      <path d="M200 226 C178 200 222 178 200 146"/>
-      <path d="M256 226 C230 194 282 164 256 120"/>
-      <path d="M312 226 C290 200 334 178 312 146"/>
+  <g id="foreground">
+    <circle cx="54" cy="54" r="31" fill="none" stroke="#d4a574" stroke-opacity="0.55" stroke-width="0.6"/>
+    <circle cx="54" cy="54" r="26.5" fill="none" stroke="#d4a574" stroke-opacity="0.28" stroke-width="0.5"/>
+    <g id="leaf" transform="translate(47 24.2) rotate(-8)">
+      <path fill="#9fb3a0" d="M0 0 Q 5.85 -4.68 13 0 Q 5.85 4.68 0 0 Z"/>
+      <path class="vein" fill="none" stroke="#0f0d0b" stroke-opacity="0.55" stroke-width="0.45" stroke-linecap="round" d="M1.04 0 L 10.14 0"/>
     </g>
-    <!-- Rim, bowl and foot. -->
-    <rect x="118" y="248" width="276" height="22" rx="11" fill="#d4a574"/>
-    <path fill="#d4a574" d="M136 282 H376 A120 108 0 0 1 136 282 Z"/>
-    <rect x="214" y="386" width="84" height="16" rx="6" fill="#d4a574"/>
+    <g fill="#d4a574">
+      <path transform="translate(34.994 70.000) scale(0.02286 -0.02286)" d="M811 413.5 763 361 1369.5 1345Q1392.5 1382 1409.75 1391.0Q1427 1400 1459 1400H1739.5Q1744.5 1400 1746.5 1398.5Q1748.5 1397 1748.5 1394.5Q1748.5 1391.5 1746.0 1389.25Q1743.5 1387 1735.5 1385.5L1626 1369Q1612 1367 1601.5 1356.5Q1591 1346 1586.5 1326Q1576 1279 1557.75 1198.75Q1539.5 1118.5 1516.5 1017.25Q1493.5 916 1468.5 804.25Q1443.5 692.5 1419.0 581.5Q1394.5 470.5 1372.25 370.5Q1350 270.5 1333.5 192.75Q1317 115 1308.5 71Q1305 54.5 1310.5 41.5Q1316 28.5 1334 26.5L1441 15.5Q1447.5 15 1450.75 13.0Q1454 11 1454 7.5Q1454 4 1451.25 2.0Q1448.5 0 1443 0H925Q920 0 917.0 1.75Q914 3.5 914 7Q914 11.5 917.5 13.25Q921 15 926.5 15.5L1023.5 27Q1042.5 29 1053.5 41.25Q1064.5 53.5 1069.5 75Q1091.5 171 1113.75 267.0Q1136 363 1159.0 461.0Q1182 559 1205.0 658.75Q1228 758.5 1251.25 861.5Q1274.5 964.5 1297.75 1071.0Q1321 1177.5 1344 1287.5L1370.5 1312L650.5 147Q643 134.5 637.25 127.0Q631.5 119.5 624.5 119.5Q618 119.5 615.25 129.0Q612.5 138.5 611.5 151Q604 228 595.0 315.5Q586 403 576.25 498.75Q566.5 594.5 555.5 695.0Q544.5 795.5 533.25 898.5Q522 1001.5 510.25 1103.75Q498.5 1206 486.5 1304L502 1312.5L163 219.5Q134 125 157.25 79.25Q180.5 33.5 245.5 21L287 15Q297.5 13.5 297.5 7Q297.5 3.5 295.0 1.75Q292.5 0 287.5 0H-74.5Q-79.5 0 -82.5 1.5Q-85.5 3 -85.5 6.5Q-85.5 10.5 -82.25 12.5Q-79 14.5 -73.5 15.5L-39 20.5Q-4 27.5 30.75 48.75Q65.5 70 95.5 112.5Q125.5 155 146.5 224.5L487.5 1326Q493.5 1346.5 487.25 1357.75Q481 1369 461 1371L362 1384Q353.5 1385.5 351.25 1387.5Q349 1389.5 349 1393Q349 1396.5 352.0 1398.25Q355 1400 360 1400H662.5Q682 1400 694.0 1395.0Q706 1390 708 1369Q715.5 1301.5 722.75 1228.0Q730 1154.5 738.0 1076.75Q746 999 754.75 918.0Q763.5 837 772.5 753.25Q781.5 669.5 791.25 584.5Q801 499.5 811 413.5Z"/>
+    </g>
   </g>
 </svg>
