@@ -69,7 +69,7 @@ style.md §14.1). A link never saves anything; it only opens a screen.
 | `mise://open?id=<recipe>` | Opens that recipe, if it is on the phone |
 | `mise://import?url=<page>` | Opens the import review for that page |
 
-All six apps list `mise` in their copy of `links.ts`, so any of them can open
+The four other apps list `mise` in their copy of `links.ts`, so any of them can open
 Mise this way.
 
 ## The pretend phone

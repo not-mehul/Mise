@@ -12,7 +12,7 @@
   import TimerTray from './components/TimerTray.svelte';
   import { KITCHEN, hatch } from './lib/delight';
   import { detectLocale, locale, setLocale, t, type MessageKey } from './i18n/index.svelte';
-  import { applyTheme } from './platform/theme.svelte';
+  import { applyTheme } from './platform/theme';
   import { library } from './state/library.svelte';
   import { settings } from './state/settings.svelte';
   import { ui, type Tab } from './state/ui.svelte';
