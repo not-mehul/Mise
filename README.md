@@ -1,16 +1,16 @@
-<p align="center"><img src="assets/icon-source.svg" width="88" height="88" alt=""></p>
+<p align="center"><img src="assets/icon.png" width="96" height="96" alt=""></p>
 
 <h1 align="center">Mise</h1>
 
 <p align="center"><em>Recipes from anywhere, cooked one step at a time.</em></p>
 
 <p align="center">
-  Android&nbsp;·&nbsp;<a href="https://github.com/not-mehul/Mise/releases/latest">Latest release</a>&nbsp;·&nbsp;MIT&nbsp;·&nbsp;Created by <strong>Mehul Sen</strong>
+  Android 10+&nbsp;·&nbsp;<a href="https://github.com/not-mehul/Mise/releases/latest">Latest release</a>&nbsp;·&nbsp;MIT&nbsp;·&nbsp;Created by <strong>Mehul Sen</strong>
 </p>
 
 ---
 
-Mise is a cooking companion for Android. Share a recipe to it from Instagram, TikTok, YouTube, a website, a photo of a cookbook page or plain text; check what it read and save it to your collection; cook it one step at a time; and turn it into a grocery list. Recipes stay on the phone, with no accounts and no server.
+Mise is a cooking companion for Android. Share a recipe to it from Instagram, TikTok, YouTube, a website, a photo of a cookbook page or plain text. Check what it read and save it. Cook it one step at a time, plan the week, and turn it all into one grocery list. Recipes stay on your phone: there are no accounts and no server.
 
 <p align="center">
   <img src="docs/screenshots/recipes.webp" width="200" alt="Your recipes: search, What can I cook, collections, sort and the recipe cards">
@@ -23,56 +23,60 @@ Mise is a cooking companion for Android. Share a recipe to it from Instagram, Ti
 
 ### Save a recipe from anywhere
 
-- **Links.** Most recipe sites publish a structured recipe, and Mise reads it field for field, picture included. Pages without one fall back to their main text.
-- **Social posts.** Instagram captions, TikTok captions, YouTube and Shorts descriptions, and Facebook, Threads and Pinterest link previews. Lines like "520 kcal | 45g P | 50g C | 12g F" become the recipe's macros.
-- **Photos** of a cookbook page, read offline by on-device text recognition. Several photos become one recipe, and two-column pages are read column by column.
-- **Pasted text or by hand.** Mise finds the title, servings, times, ingredients and method in English, Spanish, French or German, by their headings or the shape of each line. Text written in the Mise text format (see [Recipes_Guide.md](Recipes_Guide.md)) fills in every field exactly, tags, collections, source and macros included; Share and Export as Markdown write the same format, so a recipe pastes back in unchanged.
-- **Recipe files**: a Mise backup, a Paprika export or schema.org recipe JSON from Mealie and other apps.
-- **Nothing is saved unseen.** Every import ends on a review screen, and lines Mise couldn't place wait under *Unsorted* for you to sort.
+- **Links.** Most recipe sites publish a structured recipe, which Mise reads field by field, picture included. For pages without one, it reads the page's main text instead.
+- **Social posts.** Mise reads Instagram and TikTok captions, YouTube and Shorts descriptions, and Facebook, Threads and Pinterest link previews. Lines like "520 kcal | 45g P | 50g C | 12g F" become the recipe's macros.
+- **Photos of a cookbook page** are read offline by on-device text recognition. Several photos become one recipe, and two-column pages are read column by column.
+- **Pasted text, or typed by hand.** Mise finds the title, servings, times, tags, ingredients and method in English, Spanish, French or German, by headings or by the shape of each line.
+- **The Mise text format.** Text in this format ([Recipes_Guide.md](Recipes_Guide.md)) fills in every field exactly. Sharing a recipe and exporting as Markdown write the same format, so a recipe pastes back in unchanged.
+- **Recipe files**: a Mise backup, a Paprika export, or schema.org recipe JSON from Mealie and other apps.
+- **Nothing is saved unseen.** Every import ends on a review screen. Lines Mise couldn't place wait under *Unsorted* for you to sort.
 
-### Your collection
+### Your recipes
 
-- **Ingredients that understand themselves.** Each line is split into amount, unit, item and note, so recipes **scale** to any number of servings and switch between **metric and US units**, including cups of flour to grams and oven temperatures.
-- **Search, collections and sorts**, plus *What can I cook?* from what you have. Hold a collection to rename or delete it.
-- **In the kitchen.** Groceries you tick off are kept as what you have in, cooking a recipe uses them up, and *What can I cook?* starts from them.
+- **Ingredients that understand themselves.** Each line is split into amount, unit, item and note. Recipes then **scale** to any number of servings and switch between **metric and US units**, including cups of flour to grams and oven temperatures.
+- **An editor made for a phone.** Ingredients and steps are rows you can drag into order. Each step's times become timers.
+- **Search, collections and sorting.** *What can I cook?* starts from what's in your kitchen. Hold a collection to rename or delete it.
 - **Several photos per recipe**, sections in the method, nutrition per serving, and a cook log with ratings and notes.
-- **A week's meal plan.** Put recipes on days for the next four weeks and send everything planned to the grocery list in one go. Steps to start ahead ("soak overnight", "marinate for at least 4 hours") show on the day, and on Android a reminder comes the evening before or hours ahead.
+
+### Plan the week
+
+- **Four weeks ahead.** Put recipes on days, move a meal to another day, and send everything planned to the grocery list in one go.
+- **Steps to start ahead** ("soak overnight", "marinate for at least 4 hours") show on the day. A reminder comes the evening before, or hours ahead.
 
 ### Cooking mode
 
-- **One step per screen** in large type, after a *mise en place* page that lists everything to gather. Each step lists the ingredients it names with their amounts, and a setting writes the amounts into the step's words too.
-- **Move hands-free.** Buttons, a swipe, a tap on the edge, the arrow keys or the volume keys, or say "next", "back", "repeat", "timer", "ingredients" or "stop" in any of the four languages.
-- **Timers from the steps.** A duration in a step is a *Start* button. Timers run side by side and ring like an alarm, even with the phone locked or Mise closed.
-- **Read aloud** each step, keep the screen on, and pick up at the same step within four hours.
-- **A wide layout** on tablets, with the whole ingredient list beside the step.
+- **One step per screen** in large type, after a *mise en place* page that lists everything to gather. Under each step are the ingredients it names, with their amounts. A setting can also write the amounts into the step itself.
+- **Hands-free.** Move between steps with a swipe, a tap on the edge, the volume keys, or by saying "next", "back", "repeat", "timer", "ingredients" or "stop" in any of the four languages.
+- **Timers from the steps.** Any duration in a step can be started as a timer. Several can run at once, and they ring like an alarm even with the phone locked or Mise closed.
+- **Read each step aloud** and keep the screen on. If you leave, Mise picks up at the same step within four hours. On a tablet, the whole ingredient list sits beside the step.
 
 ### Groceries
 
-- **One running list, grouped by aisle** in shop order. The same item from two recipes becomes one line, with quantities added up.
-- **Pantry staples** like salt, pepper and oil are left unticked. Move an item and Mise remembers its aisle. Ticked items go in the basket, out of the way.
-- **Share** what is left as plain text, add notes for the shop, and see the list on a **home-screen widget**.
+- **One list, grouped by aisle** in shop order. The same item from two recipes becomes one line, with the quantities added up.
+- **Ticked items drop into the basket**, out of the way, and count as what you have in. Cooking a recipe uses them up.
+- **Pantry staples** like salt and oil are left unticked when you add a recipe, so they stay off the list unless you need them. Move an item to another aisle and Mise remembers where it goes.
+- **Share** what's left as plain text, or keep it on a **home-screen widget**.
 
 ### Your data
 
-- **Backups** as one zip with recipes, photos, collections, groceries, the plan and settings. Importing merges, and deletions stay deleted.
+- **Backups** are a single zip holding recipes, photos, collections, groceries, the plan and settings. Restoring merges with what's on the phone, and anything deleted stays deleted.
 - **Sync through a folder** you choose, kept the same across phones with Syncthing, Drive or Nextcloud.
-- **Send a recipe as a file**, photos included, for another Mise to open.
-- **Home-screen shortcuts** straight to the list or a new recipe.
-- **Links from the other apps.** `mise://open?id=<recipe>` opens a recipe and `mise://import?url=<page>` opens the import review for a page.
-- **Four languages**, English, Spanish, French and German, and **Dusk and Dawn themes**.
-- **A little delight.** Confetti when you finish cooking a recipe and when you tick off the last grocery, an idle bowl of soup to stir, and four easter eggs, counted in Settings. All of it respects reduced motion.
+- **Send a recipe as a file**, photos included, for another phone with Mise to open.
+- **Home-screen shortcuts** go straight to the list or a new recipe. **Links from the other apps** open a recipe (`mise://open?id=<recipe>`) or import a page (`mise://import?url=<page>`).
+- **Four languages** (English, Spanish, French and German) and **Dusk and Dawn themes**.
+- **A little delight.** Confetti when you finish cooking a recipe or tick off the last grocery, an idle bowl of soup to stir, and four easter eggs, counted in Settings. All of it respects reduced motion.
 
 ## Private by design
 
-Recipes stay on the phone. Photos are read by the phone's own text recognition, and the network is used only to fetch a page you share. There is no Mise server and no account.
+Recipes stay on your phone. Photos are read by the phone's own text recognition, and Mise uses the network only to fetch a page you share with it. There is no Mise server and no account.
 
 ## Install
 
-Download the signed APK from the [latest release](https://github.com/not-mehul/Mise/releases/latest) and open it on your phone. Mise needs Android 10 or later.
+Download the signed APK from the [latest release](https://github.com/not-mehul/Mise/releases/latest) and open it on your phone. Mise needs Android 10 or later. Each new release installs over the last one, and your recipes stay.
 
 ## The Dusk & Dawn apps
 
-Mise is one of five apps by Mehul Sen that share one design system, [Editorial Dusk & Dawn](https://github.com/not-mehul/dusk-dawn), and a common link scheme, so they can hand things to each other.
+Mise is one of five apps by Mehul Sen that share a design system, [Editorial Dusk & Dawn](https://github.com/not-mehul/dusk-dawn). They also share a link scheme, so they can hand things to each other.
 
 | App | What it is for |
 |---|---|
@@ -84,16 +88,17 @@ Mise is one of five apps by Mehul Sen that share one design system, [Editorial D
 
 ## Build from source
 
-Svelte 5 and TypeScript, built by Vite, with Dexie for storage, in a Capacitor 8 Android app. You need Node 22.12 or later, plus JDK 21 and Android Studio for the app.
+Mise is written in Svelte 5 and TypeScript, built with Vite, and stores data with Dexie, inside a Capacitor 8 Android app. You need Node 22.12 or later, and JDK 21 with Android Studio to build the app.
 
 ```sh
 npm install
-npm run dev          # http://localhost:5173, with a pretend phone (docs/DEVELOPMENT.md)
-npm run check        # contrast, lint, literal colours, typecheck, unit tests
+npm run dev          # http://localhost:5173, on a pretend phone (see docs/DEVELOPMENT.md)
+npm run check        # design-system checks, lint, typecheck, unit tests
+npm run test:e2e     # every screen at phone size, with accessibility checks
 npm run android      # build, sync and open Android Studio
 ```
 
-[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers the scripts, tests, project layout, how recipes are read and the link scheme. [RELEASING.md](RELEASING.md) covers signing and releases.
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) covers how recipes are read, sync, the pretend phone, the tests and the project layout. [RELEASING.md](RELEASING.md) covers signing and releases.
 
 ## Credits
 
@@ -101,7 +106,7 @@ Mise is designed and built by **Mehul Sen** ([@not-mehul](https://github.com/not
 
 - Text recognition: Google ML Kit, bundled in the app.
 - Libraries: Dexie (Apache 2.0), fflate (MIT), Capacitor (MIT) and [Lucide](https://lucide.dev) icons (ISC).
-- Fonts and design: Fraunces (SIL Open Font License) through [dusk-dawn](https://github.com/not-mehul/dusk-dawn).
+- Type and design: Fraunces (SIL Open Font License), which also draws the icon's *M*, through [dusk-dawn](https://github.com/not-mehul/dusk-dawn).
 
 ## Licence
 

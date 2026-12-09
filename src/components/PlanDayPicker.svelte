@@ -1,7 +1,7 @@
 <script lang="ts">
-  // "Plan it", or moving a meal: the next two weeks as a strip of days, each
-  // with a dot for every meal already on it.
-  import { dayDate, isoDay, planDays } from '../domain/plan';
+  // "Plan it", or moving a meal: the weeks the plan reaches, a strip of days
+  // each, with a dot for every meal already on a day.
+  import { PLAN_WEEKS, dayDate, isoDay, planDays } from '../domain/plan';
   import type { Recipe } from '../domain/recipe';
   import { locale, t } from '../i18n/index.svelte';
   import { plan } from '../state/plan.svelte';
@@ -18,9 +18,13 @@
   }
 
   let { recipe, servings = null, from, onpick, onclose }: Props = $props();
-  const days = planDays(new Date(), 14);
+  const days = planDays(new Date(), PLAN_WEEKS * 7);
   const today = isoDay(new Date());
-  const weeks = [days.slice(0, 7), days.slice(7)];
+  const weeks = Array.from({ length: PLAN_WEEKS }, (_, w) => days.slice(w * 7, w * 7 + 7));
+  const short = (day: string) => dayDate(day).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+  /** "This week · December", "Next week · December", then "21 Dec – 27 Dec". */
+  const weekName = (w: number, week: string[]) =>
+    w === 0 ? `${t('plan.thisWeek')} · ${month(week[0]!)}` : w === 1 ? `${t('plan.nextWeekLabel')} · ${month(week[0]!)}` : `${short(week[0]!)} – ${short(week[6]!)}`;
   const label = (day: string) => dayDate(day).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
   const weekday = (day: string) => dayDate(day).toLocaleDateString(locale(), { weekday: 'short' });
   const month = (day: string) => dayDate(day).toLocaleDateString(locale(), { month: 'long' });
@@ -43,8 +47,8 @@
 <Sheet title={from ? t('plan.moveTo') : t('plan.pickDay')} {onclose}>
   <div class="weeks" id="planDays">
     {#each weeks as week, w (w)}
-      <section aria-label={w === 0 ? t('plan.thisWeek') : t('plan.nextWeekLabel')}>
-        <h3 class="t-section-label">{w === 0 ? t('plan.thisWeek') : t('plan.nextWeekLabel')} · {month(week[0]!)}</h3>
+      <section aria-labelledby="pickWeek{w}">
+        <h3 class="t-section-label" id="pickWeek{w}">{weekName(w, week)}</h3>
         <ul class="strip">
           {#each week as day (day)}
             {@const count = plan.list.filter((e) => e.date === day).length}

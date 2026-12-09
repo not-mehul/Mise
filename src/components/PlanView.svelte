@@ -4,7 +4,7 @@
   import Icon from './ui/Icon.svelte';
   // The week planner: what you'll cook on each of the next seven days, and the
   // whole week's ingredients to the grocery list in one go.
-  import { byDay, dayDate, isoDay, planDays, type PlanEntry } from '../domain/plan';
+  import { PLAN_WEEKS, byDay, dayDate, isoDay, planDays, type PlanEntry } from '../domain/plan';
   import { prepNeeds } from '../domain/prep';
   import { matchesSearch } from '../domain/recipe';
   import { locale, t } from '../i18n/index.svelte';
@@ -107,7 +107,7 @@
   <div class="week-nav" role="group" aria-label={t('plan.weeks')}>
     <button type="button" class="btn-icon" id="btnPrevWeek" aria-label={t('plan.prevWeek')} disabled={week <= 0} onclick={() => (week -= 1)}><Icon name="back" /></button>
     <span class="t-data-small">{label(days[0]!)} – {dayDate(days[6]!).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</span>
-    <button type="button" class="btn-icon" id="btnNextWeek" aria-label={t('plan.nextWeek')} disabled={week >= 3} onclick={() => (week += 1)}><Icon name="next" /></button>
+    <button type="button" class="btn-icon" id="btnNextWeek" aria-label={t('plan.nextWeek')} disabled={week >= PLAN_WEEKS - 1} onclick={() => (week += 1)}><Icon name="next" /></button>
   </div>
 
   {#if !library.recipes.length}

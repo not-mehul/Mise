@@ -23,6 +23,9 @@ export function isoDay(d: Date): string {
 }
 
 /** `count` days from `from`, as YYYY-MM-DD. */
+/** How far ahead the plan reaches: this week and the three after it. */
+export const PLAN_WEEKS = 4;
+
 export function planDays(from: Date, count = 7): string[] {
   return Array.from({ length: count }, (_, i) => isoDay(new Date(from.getFullYear(), from.getMonth(), from.getDate() + i)));
 }
